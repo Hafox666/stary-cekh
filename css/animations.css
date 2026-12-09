@@ -1,0 +1,16 @@
+/* animations.css — @keyframes и media-запросы prefers-reduced-motion для элементов main.css */
+
+@keyframes wob{50%{transform:scale(1.1) rotate(5deg)}}
+@keyframes flick{from{opacity:.55}to{opacity:1}}
+@keyframes blink{50%{opacity:.35}}
+@keyframes fall{to{transform:translateY(calc(100vh + 140px)) rotate(360deg)}}
+@keyframes cross{from{transform:translateX(-120px)}to{transform:translateX(calc(100vw + 20px))}}
+@keyframes rain{to{background-position:300% 50%}}
+@keyframes sway{0%,100%{transform:translateX(-7px) rotate(-.5deg) skewX(-1deg)}50%{transform:translateX(7px) rotate(.5deg) skewX(1deg)}}
+@keyframes blink2{50%{box-shadow:0 0 0 3px rgba(224,85,95,.35)}}
+@keyframes beat{0%,100%{transform:scale(1)}12%{transform:scale(1.14)}24%{transform:scale(1)}36%{transform:scale(1.09)}48%{transform:scale(1)}}
+@media (prefers-reduced-motion: reduce){.hico{animation:none}}
+@media (prefers-reduced-motion: reduce){.quota.warn{animation:none}}
+@keyframes zoom{from{transform:scale(.6)}to{transform:scale(1.15)}}
+@keyframes run{from{transform:translateX(-120px)}to{transform:translateX(calc(100vw + 20px))}}
+@keyframes up{to{transform:translateY(-70px);opacity:0}}
