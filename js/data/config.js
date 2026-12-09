@@ -34,6 +34,19 @@ function fmt(n) {
 }
 const fmtD = n => n < 10000 ? (Math.round(n * 10) / 10).toLocaleString("ru-RU") : fmt(n);
 function setText(el, t) { if (el.textContent !== t) el.textContent = t; }
-const GAME_VERSION = "0.0.14"; // версия игры: многофайловый проект «Старый цех/», запуск через index.html
+const GAME_VERSION = "0.0.15"; // версия игры: самопроверка загрузки (safeStep + js/core/selfcheck.js)
 const RUB_PER_10MIN = 100;
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+
+/* ОДНОРАЗОВЫЕ ВЫЗОВЫ БЕЗОПАСНО (0.0.15). safeStep(name, code) выполняет строку code в глобальной
+   области: если вызов упал (нет функции, битое состояние), выполнение файла НЕ обрывается —
+   ошибка копится в INIT_ERRORS и показывается самопроверкой загрузки (js/core/selfcheck.js).
+   Живёт здесь, потому что нужен уже на этапе загрузки, как dlog/setText. */
+const INIT_ERRORS = [];
+function safeStep(name, code) {
+  try { return (0, eval)(code); }
+  catch (e) {
+    INIT_ERRORS.push(name + " — " + ((e && e.message) || e));
+    try { dlog("ERR", "init «" + name + "»: " + ((e && e.message) || e)); } catch (_) {}
+  }
+}
