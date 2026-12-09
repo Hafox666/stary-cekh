@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Старый цех</title>
+<!-- Старый цех 0.0.14 — многофайловый проект. Структура: css/, js/ (data→core→systems→ui→visual), assets/, _source/.
+     Порядок подключения скриптов — по цепочке зависимостей загрузки (data → core → systems → ui → visual → main);
+     отличия от шаблона и причины — в отчёте к рефакторингу и в заголовках файлов. -->
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/rooms.css">
+<link rel="stylesheet" href="css/animations.css">
+<link rel="stylesheet" href="css/effects.css">
+</head>
+<body>
+<svg class="bg" id="bgC" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    <pattern id="brick" width="40" height="20" patternUnits="userSpaceOnUse"><rect width="40" height="20" fill="#4b3a2e"/><path d="M0 10H40M0 0V10M20 10V20" stroke="#2f241c" stroke-width="2" fill="none"/></pattern>
+    <linearGradient id="cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd37a" stop-opacity=".6"/><stop offset="1" stop-color="#ffd37a" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect width="400" height="800" fill="url(#brick)"/>
+  <rect x="90" y="80" width="220" height="200" fill="#e9c27a"/>
+  <g stroke="#1f1712" stroke-width="8" fill="none"><rect x="90" y="80" width="220" height="200"/><path d="M145 80V280M200 80V280M255 80V280M90 130H310M90 180H310M90 230H310"/></g>
+  <rect y="22" width="400" height="14" fill="#1f1712"/>
+  <g fill="#1f1712"><polygon points="60,92 36,112 84,112"/><polygon points="340,92 316,112 364,112"/></g>
+  <g stroke="#1f1712" stroke-width="3"><path d="M60 36V92M340 36V92"/></g>
+  <polygon points="60,112 0,440 120,440" fill="url(#cone)"/>
+  <polygon points="340,112 280,440 400,440" fill="url(#cone)"/>
+  <g fill="#2a2e33"><rect y="340" width="400" height="14"/><rect x="64" y="334" width="12" height="26"/><rect x="194" y="334" width="12" height="26"/><rect x="324" y="334" width="12" height="26"/><rect x="366" y="340" width="14" height="290"/></g>
+  <rect y="620" width="400" height="180" fill="#1b1411"/>
+  <g fill="none" stroke="#120d0a"><circle cx="50" cy="560" r="84" stroke-width="22" stroke-dasharray="21 17"/><circle cx="50" cy="560" r="68" stroke-width="18"/><circle cx="350" cy="700" r="64" stroke-width="18" stroke-dasharray="17 14"/><circle cx="350" cy="700" r="50" stroke-width="14"/></g>
+  <g fill="#0f0b09"><rect x="130" y="640" width="150" height="40"/><rect x="140" y="610" width="30" height="30"/><rect x="240" y="620" width="30" height="20"/></g>
+  <rect width="400" height="800" fill="var(--bg)" opacity=".72"/>
+</svg>
+<svg class="bg bgx" id="bgL" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <rect width="400" height="800" fill="url(#brick)"/>
+  <rect x="30" y="70" width="340" height="210" fill="#33261c" stroke="#1f1712" stroke-width="8"/>
+  <rect x="72" y="104" width="10" height="84" fill="#120d0a"/><rect x="56" y="94" width="44" height="18" fill="#8d949b"/>
+  <rect x="140" y="112" width="10" height="90" fill="#8d949b"/><circle cx="145" cy="106" r="16" fill="#8d949b"/><rect x="141" y="86" width="8" height="16" fill="#33261c"/>
+  <path d="M210 96L222 190M234 96L222 190" stroke="#8d949b" stroke-width="9"/><path d="M222 190L212 232M222 190L232 232" stroke="#120d0a" stroke-width="9"/>
+  <polygon points="270,100 340,100 340,140 270,160" fill="#8d949b"/><rect x="262" y="104" width="12" height="60" fill="#120d0a"/>
+  <rect x="300" y="176" width="8" height="56" fill="#120d0a"/><rect x="302" y="230" width="4" height="30" fill="#8d949b"/>
+  <rect y="330" width="400" height="12" fill="#120d0a"/>
+  <g fill="#2d211a"><rect x="40" y="292" width="52" height="38"/><rect x="102" y="304" width="36" height="26"/><rect x="290" y="288" width="30" height="42"/><rect x="330" y="300" width="34" height="30"/></g>
+  <path d="M200 36V92" stroke="#1f1712" stroke-width="3"/><rect y="22" width="400" height="14" fill="#1f1712"/><polygon points="200,92 176,112 224,112" fill="#1f1712"/>
+  <polygon points="200,112 110,520 290,520" fill="url(#cone)"/>
+  <rect y="560" width="400" height="22" fill="#2d211a"/><g fill="#120d0a"><rect x="30" y="582" width="20" height="150"/><rect x="350" y="582" width="20" height="150"/><rect x="50" y="522" width="70" height="12"/><rect x="60" y="534" width="50" height="26"/><rect x="260" y="522" width="90" height="14"/><rect x="285" y="536" width="40" height="24"/></g>
+  <rect x="260" y="520" width="90" height="4" fill="#8d949b"/>
+  <rect y="730" width="400" height="70" fill="#1b1411"/>
+  <rect width="400" height="800" fill="var(--bg)" opacity=".72"/>
+</svg>
+<svg class="bg bgx" id="bgR" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <rect width="400" height="800" fill="url(#brick)"/>
+  <path d="M200 36V440" stroke="#2a2e33" stroke-width="6" stroke-dasharray="10 6"/>
+  <g fill="#2a2e33"><rect x="30" y="0" width="22" height="640"/><rect x="348" y="0" width="22" height="640"/><rect x="22" y="200" width="38" height="14"/><rect x="340" y="200" width="38" height="14"/><rect x="22" y="430" width="38" height="14"/><rect x="340" y="430" width="38" height="14"/><rect x="30" y="110" width="340" height="16"/></g>
+  <rect y="22" width="400" height="14" fill="#1f1712"/>
+  <rect x="90" y="170" width="220" height="170" fill="#120d0a" stroke="#2a2e33" stroke-width="8"/>
+  <g fill="#33261c" stroke="#e9c27a" stroke-width="3"><circle cx="135" cy="225" r="24"/><circle cx="200" cy="225" r="24"/><circle cx="265" cy="225" r="24"/></g>
+  <path d="M135 225L150 208M200 225L200 203M265 225L283 233" stroke="#e9c27a" stroke-width="3"/>
+  <circle cx="125" cy="300" r="8" fill="#e9c27a"/><circle cx="155" cy="300" r="8" fill="#c2601f"/><circle cx="185" cy="300" r="8" fill="#5a4a3a"/><rect x="250" y="284" width="10" height="36" fill="#8d949b"/>
+  <path d="M180 440H220L212 472H188Z" fill="#120d0a"/>
+  <path d="M130 36V80" stroke="#1f1712" stroke-width="3"/><polygon points="130,80 106,100 154,100" fill="#1f1712"/><polygon points="130,100 40,420 220,420" fill="url(#cone)"/>
+  <rect y="610" width="400" height="18" fill="#120d0a"/>
+  <g fill="#2a2e33"><circle cx="20" cy="640" r="9"/><circle cx="70" cy="640" r="9"/><circle cx="120" cy="640" r="9"/><circle cx="170" cy="640" r="9"/><circle cx="220" cy="640" r="9"/><circle cx="270" cy="640" r="9"/><circle cx="320" cy="640" r="9"/><circle cx="380" cy="640" r="9"/><rect x="60" y="650" width="14" height="80"/><rect x="326" y="650" width="14" height="80"/></g>
+  <circle cx="110" cy="592" r="14" fill="none" stroke="#8d949b" stroke-width="7"/><rect x="186" y="578" width="30" height="32" fill="#8d949b"/><circle cx="290" cy="594" r="12" fill="none" stroke="#8d949b" stroke-width="6"/>
+  <rect y="730" width="400" height="70" fill="#1b1411"/>
+  <rect width="400" height="800" fill="var(--bg)" opacity=".72"/>
+</svg>
+<svg class="bg bgx" id="bgB" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs><pattern id="brickD" width="40" height="20" patternUnits="userSpaceOnUse"><rect width="40" height="20" fill="#1d1b22"/><path d="M0 10H40M0 0V10M20 10V20" stroke="#0c0b10" stroke-width="2" fill="none"/></pattern><radialGradient id="bulbG"><stop offset="0" stop-color="#ffcf70" stop-opacity=".45"/><stop offset="1" stop-color="#ffcf70" stop-opacity="0"/></radialGradient></defs>
+  <rect width="400" height="800" fill="url(#brickD)"/>
+  <path d="M0 0H400V60L0 40Z" fill="#0b0a0e"/>
+  <g fill="#2a2630"><rect y="100" width="400" height="16"/><rect x="40" y="100" width="18" height="470"/><rect x="330" y="150" width="14" height="420"/></g>
+  <rect x="150" y="260" width="100" height="190" fill="#0a090c" stroke="#2a2630" stroke-width="6"/><rect x="152" y="444" width="96" height="5" fill="#ffcf70" opacity=".25"/>
+  <path d="M290 0V90" stroke="#2a2630" stroke-width="5" stroke-dasharray="8 5"/>
+  <path d="M200 0V120" stroke="#0a090c" stroke-width="3"/><circle cx="200" cy="128" r="130" fill="url(#bulbG)"/><circle cx="200" cy="128" r="9" fill="#ffcf70"/>
+  <rect y="650" width="400" height="150" fill="#0c0b0f"/><ellipse cx="200" cy="720" rx="40" ry="10" fill="#050407"/>
+  <g fill="#17141b" stroke="#2a2630" stroke-width="3"><rect x="70" y="560" width="70" height="90" rx="8"/><rect x="270" y="580" width="60" height="70" rx="8"/></g>
+  <rect width="400" height="800" fill="var(--bg)" opacity=".6"/>
+</svg>
+<svg class="bg bgx" id="bgD" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><pattern id="gridD" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#1f2b1f" stroke-width="1"/></pattern></defs><rect width="400" height="800" fill="#0b0f0b"/><rect width="400" height="800" fill="url(#gridD)"/><rect width="400" height="800" fill="var(--bg)" opacity=".5"/></svg>
+<main>
+  <h1>Старый цех</h1>
+  <div class="score" id="score">0</div>
+  <p class="rate">деталей на складе</p>
+  <p class="rate" id="rate"></p>
+  <p class="rate" id="cps">Кликов в секунду: 0</p>
+  <p class="rate" id="buff" hidden></p>
+  <div class="quota" id="quota" hidden><span class="hearts" id="hearts"></span><span id="qtext"></span><button id="qpay">Выплатить</button></div>
+
+  <div class="rooms" id="rooms">
+  <section class="room" aria-label="Мастерская"><h2>Мастерская</h2><div class="list" id="listL"></div></section>
+  <section class="room" aria-label="Цех"><div class="stage" id="stage">
+    <button id="gem" aria-label="Крутить шестерню">
+      <svg viewBox="-40 -40 280 280" width="100%" height="100%" aria-hidden="true">
+        <defs><g id="sg"><rect x="-3" y="-21" width="6" height="10" rx="1"/><rect x="-3" y="-21" width="6" height="10" rx="1" transform="rotate(45)"/><rect x="-3" y="-21" width="6" height="10" rx="1" transform="rotate(90)"/><rect x="-3" y="-21" width="6" height="10" rx="1" transform="rotate(135)"/><rect x="-3" y="-21" width="6" height="10" rx="1" transform="rotate(180)"/><rect x="-3" y="-21" width="6" height="10" rx="1" transform="rotate(225)"/><rect x="-3" y="-21" width="6" height="10" rx="1" transform="rotate(270)"/><rect x="-3" y="-21" width="6" height="10" rx="1" transform="rotate(315)"/><circle r="14"/><circle r="5" fill="var(--bg)"/></g></defs>
+        <g id="minis" fill="#6e3416"></g>
+        <g id="spinG"><g id="body" fill="#6e3416">
+          <g id="teeth"></g>
+          <circle cx="100" cy="100" r="68"/>
+        </g>
+        <circle cx="100" cy="100" r="52" fill="none" stroke="#ffffff" stroke-width="6" opacity=".28"/>
+        <defs><clipPath id="gc"><path id="gearClip" d=""/></clipPath><linearGradient id="sh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".35"/></linearGradient></defs>
+        <g id="rust" clip-path="url(#gc)">
+          <circle cx="68" cy="72" r="11" fill="#3d1c0a" opacity=".6"/><circle cx="128" cy="64" r="8" fill="#c2601f" opacity=".7"/>
+          <circle cx="140" cy="118" r="13" fill="#3d1c0a" opacity=".55"/><circle cx="84" cy="140" r="9" fill="#c2601f" opacity=".7"/>
+          <circle cx="58" cy="108" r="6" fill="#c2601f" opacity=".6"/><circle cx="110" cy="150" r="7" fill="#3d1c0a" opacity=".6"/>
+          <circle cx="100" cy="22" r="6" fill="#3d1c0a" opacity=".6"/><circle cx="178" cy="100" r="7" fill="#c2601f" opacity=".7"/>
+          <circle cx="22" cy="96" r="6" fill="#3d1c0a" opacity=".6"/><circle cx="104" cy="180" r="7" fill="#c2601f" opacity=".7"/>
+          <circle cx="150" cy="150" r="6" fill="#3d1c0a" opacity=".6"/><circle cx="48" cy="46" r="6" fill="#c2601f" opacity=".6"/>
+        </g>
+        </g>
+        <circle id="shine" cx="100" cy="100" r="68" fill="url(#sh)" opacity="0"/>
+        <circle cx="100" cy="100" r="24" fill="var(--bg)"/>
+      </svg>
+    </button>
+  </div>
+
+  <p class="tier" id="tier"></p>
+  <div class="list" id="listC"></div>
+  <p class="hint" style="margin-top:14px">← Мастерская · Автоматика →</p>
+  </section>
+  <section class="room" aria-label="Автоматика"><h2>Автоматика</h2><div class="list" id="listR"></div></section>
+  <section class="room" id="secB" aria-label="Подвал" hidden><h2>Подвал</h2>
+  <div class="hpanel" id="heartPanel" hidden>
+    <h3><svg class="hico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C6 16 2 12.5 2 8.5A4.5 4.5 0 0 1 6.5 4c1.9 0 3.6 1 4.5 2.6h2A5.2 5.2 0 0 1 17.5 4 4.5 4.5 0 0 1 22 8.5c0 4-4 7.5-10 12.5z" fill="#c0414f" stroke="#8a2433" stroke-width="1.4"/><circle cx="12" cy="10" r="3.2" fill="var(--surface)"/><circle cx="12" cy="10" r="1.4" fill="#c0414f"/></svg>Сердце завода</h3>
+    <p>Покорми его — и весь цех закрутится вдвое быстрее. Но с каждой подачей растёт Тьма. А Тьма что-то зовёт…</p>
+    <div class="hbar"><i id="darkFill"></i></div>
+    <p id="heartInfo">Тьма: 0%</p>
+    <button class="hbtn" id="heartBtn">Покормить</button>
+  </div>
+  <p class="hint" style="padding-bottom:12px">Здесь темно и тихо… пока.</p><div class="list" id="listB"></div></section>
+  <section class="room dbg" id="secD" aria-label="Debug" hidden></section>
+  </div>
+  <div class="dots" id="dots"></div>
+
+  <footer>
+    <span id="total"></span>
+    <button id="fpstog">FPS: 60</button>
+    <button id="hrtog" hidden>Хоррор: вкл</button>
+    <button id="endshift">Закончить смену</button>
+  </footer>
+</main>
+
+<div class="dlg" id="dlg" hidden><div class="dlgbox" id="dlgbox"><div class="dlgwho" id="dlgwho"></div><div class="dlgtext" id="dlgtext"></div><div class="dlgch" id="dlgch"></div><div class="dlgnext" id="dlgnext" hidden></div></div></div>
+<div class="over" id="over" hidden><div class="ovbox"><h2>Завод закрыт</h2><p id="ovtext"></p><button id="ovbtn">Закончить смену</button></div></div>
+<div class="over" id="shiftm" hidden><div class="ovbox shbox" id="shbox"></div></div>
+<div class="hzbar" id="toast" style="background:#2f6b3a;z-index:31" hidden></div>
+<div class="hzfx" id="hzfx"></div>
+<div class="hzbar" id="hzbar" role="alert" hidden></div>
+<div class="hzgame" id="hzgame"></div>
+<div class="bngame" id="bngame"></div>
+<div class="hzbar" id="bnbar" hidden></div>
+<button class="hz" id="hz" hidden></button>
+<button class="hz" id="hr" hidden></button>
+<button class="dbgbtn" id="dbgbtn" hidden>DEBUG</button>
+<div class="skbar" id="skillbar" hidden></div>
+<div class="dark" id="dark"></div>
+<div class="scare" id="scare" hidden></div>
+<script src="js/data/config.js"></script>
+<script src="js/data/rooms.js"></script>
+<script src="js/data/save.js"></script>
+<script src="js/core/state.js"></script>
+<script src="js/core/events.js"></script>
+<script src="js/core/game.js"></script>
+<script src="js/systems/economy.js"></script>
+<script src="js/systems/upgrades.js"></script>
+<script src="js/visual/hazardSprites.js"></script>
+<script src="js/systems/hazards.js"></script>
+<script src="js/systems/bonuses.js"></script>
+<script src="js/systems/shifts.js"></script>
+<script src="js/systems/basement.js"></script>
+<script src="js/systems/horror.js"></script>
+<script src="js/systems/petrovich.js"></script>
+<script src="js/ui/interface.js"></script>
+<script src="js/ui/shop.js"></script>
+<script src="js/ui/popups.js"></script>
+<script src="js/ui/navigation.js"></script>
+<script src="js/ui/debug.js"></script>
+<script src="js/visual/factory.js"></script>
+<script src="js/visual/machines.js"></script>
+<script src="js/visual/effects.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
