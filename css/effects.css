@@ -1,0 +1,55 @@
+/* effects.css — опасности, хорроры, бонусы, тёмная пелена, всплывающий текст;
+   media-запросы prefers-reduced-motion этих элементов перенесены сюда из animations.css,
+   иначе при порядке подключения main→rooms→animations→effects базовые правила эффектов
+   перекрывали бы переопределения (порядок каскада). Поведение — как в исходном <style>. */
+
+.hz{position:fixed;margin-top:env(safe-area-inset-top,0px);z-index:20;width:96px;height:96px;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;animation:wob 1s ease-in-out infinite}
+.hz svg{width:100%;height:100%;filter:drop-shadow(0 4px 8px rgba(0,0,0,.45))}
+.hz.hit{animation:none;transform:scale(.82)}
+.hz .cnt{position:absolute;right:-2px;top:-2px;min-width:28px;height:28px;padding:0 6px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:800;font-size:.85rem;display:grid;place-items:center}
+.hzfx{position:fixed;inset:0;pointer-events:none;z-index:10;opacity:0;transition:opacity .5s}
+.hzfx.water{opacity:1;background:radial-gradient(circle at 50% 100%,rgba(40,140,255,.38),transparent 62%)}
+.hzfx.fire{opacity:1;background:radial-gradient(circle at 50% 100%,rgba(255,90,20,.5),rgba(255,60,0,.15) 55%,transparent 78%);animation:flick .8s ease-in-out infinite alternate}
+.hzfx.spark{opacity:1;background:radial-gradient(circle at 50% 50%,transparent 45%,rgba(255,230,80,.3));animation:blink .4s steps(2) infinite}
+.hzfx.oil{opacity:1;background:radial-gradient(circle at 50% 100%,rgba(20,12,6,.55),transparent 66%)}
+@media (prefers-reduced-motion: reduce){.hz,.hzfx{animation:none}}
+.dark{position:fixed;inset:0;z-index:15;pointer-events:none;opacity:0;transition:opacity .4s;background:radial-gradient(circle 110px at var(--sx,50%) var(--sy,45%),transparent 0,rgba(0,0,0,.97) 100%)}
+.dark.on{opacity:1}
+.hz.under{z-index:14}
+.bngame{position:fixed;inset:0;z-index:22;pointer-events:none;overflow:hidden}
+.bngame>*{pointer-events:auto}
+.bgear{position:absolute;top:-70px;width:58px;height:58px;cursor:pointer;touch-action:manipulation;animation:fall linear forwards;filter:drop-shadow(0 3px 5px rgba(0,0,0,.35))}
+.bgear::before{content:"";position:absolute;inset:-12px} /* увеличенная зона касания */
+.bgear.got{animation:none;transform:scale(1.5);opacity:0;transition:.2s}
+.borb{position:absolute;width:84px;height:84px;cursor:pointer;touch-action:manipulation;animation:wob 1s ease-in-out infinite;filter:drop-shadow(0 0 12px #ffd24a)}
+.bcase{position:absolute;left:0;width:90px;height:72px;cursor:pointer;touch-action:manipulation;animation:cross linear forwards;filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}
+.bpop{position:absolute;font-weight:800;color:#ffe27a;text-shadow:0 1px 3px #000;pointer-events:none;animation:up .8s ease-out forwards}
+#buff{color:var(--gem);font-weight:800}
+@media (prefers-reduced-motion: reduce){.borb{animation:none}}
+.hzgame{position:fixed;inset:0;z-index:21;pointer-events:none}
+.hzgame>*{pointer-events:auto}
+.bpiece{position:absolute;touch-action:none;cursor:grab;filter:drop-shadow(0 3px 5px rgba(0,0,0,.4))}
+.bpiece.slot{pointer-events:none;filter:none;opacity:.8}
+.bpiece.done{filter:drop-shadow(0 0 6px #7dff7d)}
+.warm{position:absolute;touch-action:none}
+.wstrip{position:absolute;top:6%;bottom:6%;width:12%;background:repeating-linear-gradient(0deg,#fff 0 6px,#e4e4e4 6px 8px);border-left:1px solid #ccc;border-right:1px solid #ccc;transform:rotate(6deg);border-radius:3px;box-shadow:0 2px 4px rgba(0,0,0,.3)}
+.gstar{position:absolute;width:60px;height:60px;border-radius:50%;border:3px solid #fff;background:#374151;color:#fff;font-weight:800;font-size:1.4rem;cursor:pointer}
+.gstar.ok{background:#16a34a}
+.ghint{position:absolute;left:0;right:0;text-align:center;color:#fff;font-weight:700;text-shadow:0 1px 4px #000;pointer-events:none}
+.hz.holdable{touch-action:none}
+.hzfx.bone{opacity:1;background:radial-gradient(circle at 50% 50%,transparent 40%,rgba(120,120,140,.4))}
+.hzfx.cut{opacity:1;background:radial-gradient(circle at 50% 50%,rgba(200,10,20,.12),rgba(180,0,15,.5));animation:flick 1.2s ease-in-out infinite alternate}
+.hzfx.drunk{opacity:1;background:linear-gradient(115deg,rgba(255,0,0,.32),rgba(255,160,0,.32),rgba(255,255,0,.32),rgba(0,200,0,.32),rgba(0,120,255,.32),rgba(150,0,255,.32),rgba(255,0,0,.32));background-size:300% 300%;animation:rain 5s linear infinite}
+.hzfx.burn{opacity:1;background:radial-gradient(circle at 50% 100%,rgba(255,110,20,.5),transparent 70%);animation:flick .6s ease-in-out infinite alternate}
+.hzfx.conc{opacity:1;background:radial-gradient(circle at 50% 50%,transparent 30%,rgba(0,0,0,.45))}
+.hz-drunk main{animation:sway 3s ease-in-out infinite}
+.hz-conc main{filter:blur(2.5px)}
+@media (prefers-reduced-motion: reduce){.hz-drunk main{animation:none}.hzfx.drunk,.hzfx.cut,.hzfx.burn{animation:none}}
+.scare{position:fixed;inset:0;z-index:40;background:#000;display:grid;place-items:center}
+.scare[hidden]{display:none}
+.scare svg{width:min(80vw,420px);height:auto;animation:zoom .7s ease-out forwards}
+.scare.shadow{background:transparent;pointer-events:none;place-items:end start}
+.scare.shadow svg{width:90px;animation:run 2.2s linear forwards}
+@media (prefers-reduced-motion: reduce){.scare svg{animation:none}}
+.pop{position:absolute;pointer-events:none;font-weight:800;color:var(--gem);animation:up .8s ease-out forwards}
+@media (prefers-reduced-motion: reduce){.pop{animation-duration:.01s}}
