@@ -102,7 +102,7 @@ DIALOGS.talk_sem_1 = { start: "n1", nodes: {
   n1: {who: "Семёныч", text: "Стой. …А, это ты. Привыкай: я всегда сначала стою, потом смотрю. Проходная — она такая, тут не разгоняются.",
       choices: [{text: "Скучно стоять?", next: "n2a"}, {text: "Что вы охраняете?", next: "n2b"}]},
   n2a: {text: "Не скажи. Тут, знаешь ли, интереснее, чем кажется. Станки ночью дышат. Трубы считают. Я просто смотрю, чтобы всё это не вышло за проходную.", next: "n3"},
-  n2b: {text: "Завод, конечно. …Нет, вру. Я охраняю, чтобы завод не ушёл. Он, понимаешь, иногда пробует.", next: "n3"},
+  n2b: {text: "Завод, конечно. …Нет, вру. Я охраняю, чтобы завод не ушёл. Он, понимаешь, иногда пробывает.", next: "n3"},
   n3: {text: "Всё, проходи. И скажи Зине — таблетки мои у неё, пусть не прячет.", do: {toast: "Семёныч поправляет фуражку"}}
 }};
 DIALOGS.talk_sem_2 = { start: "n1", nodes: {
@@ -210,7 +210,7 @@ function showNode(key) {
   dlgWho.style.color = p ? p.accent : "";
   const fk = p && FACES[p.face];
   dlgFace.hidden = !fk;
-  if (fk) dlgFace.innerHTML = '<img src="' + fk + '" alt="">';
+  if (fk) dlgFace.innerHTML = fk; // SVG-строка из faces.js — вставляется напрямую
   dlgCh.innerHTML = ""; dlgNext.hidden = true;
   typeText(n.text || "");
 }
@@ -284,20 +284,19 @@ function drawKapt() { // карточки присутствующих; пере
   for (const [id, t] of Object.entries(TALKS)) if (t.when()) present.push(id);
   const hash = present.join(",");
   if (hash === kaptHash) return;
-  kaptHash = hash;
   kaptEl.innerHTML = "";
   for (const id of present) {
     const t = TALKS[id], p = PERSONAS[t.name];
     const card = el("div", "kcard");
     card.style.borderColor = p.accent;
-    const img = el("img", "kface"); img.src = FACES[p.face]; img.alt = t.name;
+    const face = el("span", "kface"); face.innerHTML = FACES[p.face];
     const info = el("div", "kinfo");
     const b = el("b", "", t.name); b.style.color = p.accent;
     info.appendChild(b);
     info.appendChild(el("i", "", p.note));
     const btn = el("button", "kbtn", "поговорить");
     btn.onclick = () => startTalk(id);
-    card.appendChild(img); card.appendChild(info); card.appendChild(btn);
+    card.appendChild(face); card.appendChild(info); card.appendChild(btn);
     kaptEl.appendChild(card);
   }
 }
