@@ -3,8 +3,8 @@
 Файл для разработчика и для ИИ-ассистента. Цель: любая правка без полного
 разбора проекта. Обновляйте этот файл вместе с каждым патчем.
 
-Текущая версия: **0.0.16** (лор «Три слоя», слой 1: сюжетные диалоги Петровича
-с триггерами, сплетни капёрки, квитанции «владельца» при срыве квоты).
+Текущая версия: **0.0.17** (капёрка: комната с разговорами обитателей
+по прогрессу + портреты говорящих в диалогах, новелла-стиль).
 Запуск: двойной щелчок по `index.html`. Сборщики, ES-модули, зависимости — не использовать.
 
 ---
@@ -14,7 +14,7 @@
 ### CSS (подключены в `<head>`, порядок важен)
 | Файл | Содержимое |
 |---|---|
-| `css/main.css` | темы (`:root`), каркас, списки улучшений, квота, окно смены/навыков, Debug-стили |
+| `css/main.css` | темы (`:root`), каркас, списки улучшений, квота, окно смены/навыков, Debug-стили, портреты `.dlgface` и карточки капёрки `.kapt/.kcard` (0.0.17) |
 | `css/rooms.css` | лента комнат `.rooms`, точки-переключатели `.dots` |
 | `css/animations.css` | все `@keyframes` и `@media (prefers-reduced-motion)` для элементов из main.css |
 | `css/effects.css` | опасности `.hz/.hzfx`, хорроры `.scare`, бонусы, тьма `.dark`, всплывающий `.pop`. Здесь же media-блоки reduced-motion для ЭТИХ элементов (иначе при порядке ссылок main→rooms→animations→effects базовые правила перекрывали бы переопределения) |
@@ -24,6 +24,7 @@
 |---|---|
 | `js/data/config.js` | журнал `dlog/LOG`, утилиты `fmt/fmtD/setText/el`, `GAME_VERSION`, `RUB_PER_10MIN`, `safeStep/INIT_ERRORS` (0.0.15). Грузится ПЕРВЫМ — сюда кладут всё, что нужно остальным на этапе загрузки |
 | `js/data/rooms.js` | палитры, таблица `ROOMS`, цветовые утилиты `hex/mix` |
+| `js/data/faces.js` | `PERSONAS` (личная палитра каждого говорящего: `face/accent/note`) и `FACES` (портреты как data URI JPEG 128px; 0.0.17). Растровые исходники не хранятся в репозитории |
 | `js/data/save.js` | ключ `crystal-clicker-v1`, `MAXN`, функция `save()`. Чтение localStorage — в `core/state.js` (рядом с созданием `S`) |
 
 ### JS — core (инфраструктура)
@@ -32,7 +33,7 @@
 | `js/core/state.js` | состояние `S`: создание, загрузка из localStorage, `sanitize()` |
 | `js/core/events.js` | интервалы событий `EVT`, `rnd`, общая пауза `quietUntil` |
 | `js/core/game.js` | игровой цикл: `FPS_OPTIONS`, `GAME`, `gameFrame/every/stopEvery`, главный тик экономики (`every(0, ...)`) |
-| `js/core/selfcheck.js` | самопроверка загрузки (0.0.15): список `SELF_NEED` (ключевые глобалы по слоям), `selfHas()`, экранное сообщение об ошибках. Подключён ПОСЛЕДНИМ — должен выполниться даже если `main.js` упал (см. п. 3) |
+| `js/core/selfcheck.js` | самопроверка загрузки (0.0.15, дополнена 0.0.17): список `SELF_NEED` (ключевые глобалы по слоям), `selfHas()`, экранное сообщение об ошибках. Подключён ПОСЛЕДНИМ — должен выполниться даже если `main.js` упал (см. п. 3) |
 
 ### JS — systems (игровая логика)
 | Файл | Содержимое |
@@ -44,7 +45,7 @@
 | `js/systems/shifts.js` | смены: `PERMS`, `permLvl`, кулдауны `skillCd`, `useSkill`, `shiftReward`, `commitShift/startNewShift` |
 | `js/systems/basement.js` | подвал: `BSM_AT`, `openBasement`, пульс/аритмия `pulseUntil/arhUntil`, тьма `S.dark`, `feedHeart`, очередь диалогов `queueDlg` |
 | `js/systems/horror.js` | `HORRORS`, скримеры, `spawnHorror/clearHorror`, `hrTog`, спрайты `HR_SVG/FACE_SVG/SHADOW_SVG` (живут здесь — файл дополняет их на загрузке) |
-| `js/systems/petrovich.js` | `DIALOGS`, движок диалогов (`startDialog/showNode/typed/endDialog`), приветствие, сюжетные триггеры `LORE_TRIGGERS` и сплетни `GOSSIP` (0.0.16) |
+| `js/systems/petrovich.js` | `DIALOGS`, движок диалогов (`startDialog/showNode/typed/endDialog`), приветствие, сюжетные триггеры `LORE_TRIGGERS` и сплетни `GOSSIP` (0.0.16), разговоры капёрки `TALKS`/`startTalk` и карточки `drawKapt` (0.0.17) |
 
 ### JS — visual (чистые данные и отрисовка)
 | Файл | Содержимое |
@@ -60,21 +61,21 @@
 | `js/ui/interface.js` | `render()`, клик по `#gem`, кнопка `#fpstog` |
 | `js/ui/shop.js` | панель навыков `#skillbar` (`SKILL_ICONS/skb/drawSkillBar`), окно смены `openShift/closeShift/drawShift` |
 | `js/ui/popups.js` | очередь тостов `showToast/note` |
-| `js/ui/navigation.js` | комнаты: `applyTheme`, точки, свайпы (`swipeFrom/swipeSettle`), ресайз |
+| `js/ui/navigation.js` | комнаты: `applyTheme`, точки, свайпы (`swipeFrom/swipeSettle`), ресайз. Полностью построен на `ROOMS` + порядке `<section class="room">` — новая комната ему не нужна |
 | `js/ui/debug.js` | панель Debug (блок DEBUG-START/END), `DBG` |
 
 ### Точка входа
 | Файл | Содержимое |
 |---|---|
-| `js/main.js` | инициализация после загрузки всех файлов: одноразовые вызовы ЧЕРЕЗ `safeStep` (0.0.15), автосохранение, офлайн-начисление, флаг `window.__CEKH_INIT_OK`, `startGameLoop()`, `render()`, журнал правок [1]–[15] |
+| `js/main.js` | инициализация после загрузки всех файлов: одноразовые вызовы ЧЕРЕЗ `safeStep` (0.0.15), автосохранение, офлайн-начисление, флаг `window.__CEKH_INIT_OK`, `startGameLoop()`, `render()`, журнал правок [1]–[16] |
 
 ---
 
 ## 2. Порядок подключения скриптов (index.html)
 
 ```
-data/config.js → data/rooms.js → data/save.js → core/state.js → core/events.js
-→ core/game.js → systems/economy.js → systems/upgrades.js
+data/config.js → data/rooms.js → data/faces.js → data/save.js → core/state.js
+→ core/events.js → core/game.js → systems/economy.js → systems/upgrades.js
 → visual/hazardSprites.js → systems/hazards.js          ← исключение из шаблона, см. п.3
 → systems/bonuses.js → systems/shifts.js → systems/basement.js
 → systems/horror.js → systems/petrovich.js
@@ -93,13 +94,14 @@ data/config.js → data/rooms.js → data/save.js → core/state.js → core/eve
 ## 3. Жёсткие зависимости загрузки (не нарушать!)
 
 1. `config.js` первым: `dlog`, `fmt/fmtD`, `setText`, `el`, `safeStep` используются почти всеми.
-2. `hazardSprites.js` ДО `hazards.js`: `hazards.js` делает `HAZ_SVG.drunk = …` на загрузке (иначе `ReferenceError: HAZ_SVG is not defined`, игра встаёт).
-3. Спрайты хорроров — внутри `horror.js` (он же дополняет их на загрузке).
-4. `HAT_SVG` — в `bonuses.js`, потому что `shop.js` (`SKILL_ICONS`) читает его на загрузке, а shop грузится позже bonuses.
-5. `save.js` даёт `KEY/MAXN` для `state.js` → save.js раньше state.js.
-6. Одноразовые вызовы (`clampOwn`, офлайн-начисление, старт цикла) — только в `main.js` (последним из игровых), через `safeStep`; прямых обращений к `S`/функциям вне `safeStep` там нет — иначе обрыв убил бы файл раньше самопроверки.
-7. Таблицы (`UPS`, `HAZARDS`, `HORRORS`, `BONUSES`, `DIALOGS`) дополняются `Object.assign`/`UPS.push` в своих же файлах — новые записи добавляйте в тот же файл, где таблица.
-8. `core/selfcheck.js` — ПОСЛЕДНИМ, после `main.js`: его задача — выполниться ДАЖЕ если `main.js` (или любой другой файл) упал, и показать диагноз. Внутри только чтение глобалов, никаких зависимостей от состояния игры.
+2. `faces.js` до `petrovich.js` (в слое data): `petrovich.js` читает `PERSONAS`/`FACES` при отрисовке портрета. Чистые данные, побочных эффектов нет.
+3. `hazardSprites.js` ДО `hazards.js`: `hazards.js` делает `HAZ_SVG.drunk = …` на загрузке (иначе `ReferenceError: HAZ_SVG is not defined`, игра встаёт).
+4. Спрайты хорроров — внутри `horror.js` (он же дополняет их на загрузке).
+5. `HAT_SVG` — в `bonuses.js`, потому что `shop.js` (`SKILL_ICONS`) читает его на загрузке, а shop грузится позже bonuses.
+6. `save.js` даёт `KEY/MAXN` для `state.js` → save.js раньше state.js.
+7. Одноразовые вызовы (`clampOwn`, офлайн-начисление, старт цикла) — только в `main.js` (последним из игровых), через `safeStep`; прямых обращений к `S`/функциям вне `safeStep` там нет — иначе обрыв убил бы файл раньше самопроверки.
+8. Таблицы (`UPS`, `HAZARDS`, `HORRORS`, `BONUSES`, `DIALOGS`) дополняются `Object.assign`/`UPS.push` в своих же файлах — новые записи добавляйте в тот же файл, где таблица.
+9. `core/selfcheck.js` — ПОСЛЕДНИМ, после `main.js`: его задача — выполниться ДАЖЕ если `main.js` (или любой другой файл) упал, и показать диагноз. Внутри только чтение глобалов, никаких зависимостей от состояния игры.
 
 ---
 
@@ -110,10 +112,11 @@ data/config.js → data/rooms.js → data/save.js → core/state.js → core/eve
 3. Новая опасность → `HAZARDS` + спрайт в `visual/hazardSprites.js` + (если есть) мини-игра в `hazards.js` (`MINI`).
 4. Новый хоррор → `horror.js` (`HORRORS` + спрайт там же).
 5. Новый бонус → `BONUSES` + обработчик в `BONUS_RUN` в `bonuses.js`.
-6. Новый диалог → `DIALOGS` в `petrovich.js`, запуск через `queueDlg("id")` (сюжетные диалоги 0.0.16 идут через триггеры `LORE_TRIGGERS` там же).
+6. Новый диалог → `DIALOGS` в `petrovich.js`, запуск через `queueDlg("id")` (сюжетные диалоги 0.0.16 идут через триггеры `LORE_TRIGGERS`, разговоры капёрки — через `startTalk(id)` там же, 0.0.17).
 7. Новый навык → `PERMS` в `shifts.js`; влияние на игру — читать `permLvl("id")` в нужном месте (см. примеры `handsMult`, `darkGainMult`, `useSkill`).
-8. Новая комната → `ROOMS` в `data/rooms.js` + `<section class="room">` в index.html + SVG-фон.
-9. Переменные/функции/ID не переименовывать без необходимости; ключ сохранения `crystal-clicker-v1` — никогда.
+8. Новая комната → `ROOMS` в `data/rooms.js` + `<section class="room">` в index.html + SVG-фон. Навигация (`navigation.js`) комнаты подхватывает сама: точки, свайпы, темы — всё от `ROOMS` и порядка секций.
+9. Новый говорящий в диалогах → запись в `PERSONAS` (палитра) + портрет в `FACES` в `js/data/faces.js` (data URI JPEG ~128px, можно получить: сгенерировать → уменьшить → base64).
+10. Переменные/функции/ID не переименовывать без необходимости; ключ сохранения `crystal-clicker-v1` — никогда.
 
 ---
 
@@ -122,6 +125,7 @@ data/config.js → data/rooms.js → data/save.js → core/state.js → core/eve
 1. Ключ: `crystal-clicker-v1`. Структура объекта `S` расширяется, но не ломается: новые поля появляются через `sanitize()` в `core/state.js` (образец — миграция `skillCh/skillCd` из 0.0.13).
 2. Добавили новое поле в `S` → сразу добавьте его проверку/дефолт в `sanitize()`.
 3. Старые сейвы должны открываться без потерь — это пункт обязательного теста.
+4. Счётчики разговоров капёрки — не поля `S`, а флаги `S.flags["talk_<id>"]` (0.0.17): ничего мигрировать не нужно, по умолчанию считаются нулём.
 
 ---
 
@@ -145,6 +149,15 @@ data/config.js → data/rooms.js → data/save.js → core/state.js → core/eve
 проходятся выборами до конца; сплетни видны как тост «Капёрка: …» (в логе Debug —
 записи `DLG сплетня: …`); при срыве квоты текст — «Квота не выплачена!» + случайная
 квитанция «владельца».
+
+Дополнительно для 0.0.17 (капёрка и портреты): комната «Капёрка» листается свайпом
+и точками, тема меняется с комнатой; в капёрке сидит Петрович, карточка красится
+в его палитру; после первой выплаченной квоты появляется Семёныч, от 10 000
+суммарных деталей — Лёня, от 50 000 — Женя (пороги можно поднять через Debug,
+меняя `S.total`/`S.q.streak`); кнопка «поговорить» открывает диалог, над диалогом —
+портрет говорящего в рамке его цвета; четвёртый подряд разговор с одним NPC —
+реплика «новостей нет», затем темы по кругу; портреты видны и у сюжетных диалогов
+0.0.16 (Петрович, Мастер Гриша).
 
 Полный прогон всех 11 пунктов — на релизные версии. Для промежуточных правок —
 только затронутые пункты + п. 1, 2, 9.

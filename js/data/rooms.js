@@ -15,6 +15,9 @@ const ROOMS = [
   { name: "Автоматика", bg: "bgR",
     light: {bg:"#e4f1ef", surface:"#f8fffe", line:"#bcdcd7", muted:"#4f7872", accent:"#0e8f86", gem:"#0b7a55"},
     dark:  {bg:"#0c1f20", surface:"#12302f", line:"#1f4a48", muted:"#8cc2bb", accent:"#3fd1c5", gem:"#7cf5a8"} },
+  { name: "Капёрка", bg: "bgK",
+    light: {bg:"#f3e7d3", surface:"#fff6e6", line:"#dfc9a6", muted:"#7d6849", accent:"#a9702f", gem:"#b0541f"},
+    dark:  {bg:"#221a11", surface:"#2e2418", line:"#4a3b28", muted:"#c2ab8c", accent:"#d99a4e", gem:"#ff9a55"} },
   { name: "Подвал", bg: "bgB", sec: "secB", lock: true, light: BASEMENT_PAL, dark: BASEMENT_PAL },
   { name: "Debug", bg: "bgD", sec: "secD", dbg: true, light: DEBUG_PAL, dark: DEBUG_PAL }
 ];

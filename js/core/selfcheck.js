@@ -1,4 +1,4 @@
-/* selfcheck.js — самопроверка загрузки (0.0.15).
+/* selfcheck.js — самопроверка загрузки (0.0.15, дополнено 0.0.17).
    Подключён ПОСЛЕДНИМ, после main.js: даже если main.js оборвался на полпути,
    этот файл всё равно выполнится и покажет диагноз вместо тихой поломки.
    Проверка только ЧИТАЕТ глобалы — сама ничего не лечит и не ломает в игре. */
@@ -10,6 +10,7 @@
 const SELF_NEED = [
   "dlog, fmt, fmtD, setText, el, GAME_VERSION | js/data/config.js",
   "ROOMS | js/data/rooms.js",
+  "PERSONAS, FACES | js/data/faces.js",
   "KEY, MAXN, save | js/data/save.js",
   "S, sanitize | js/core/state.js",
   "EVT, rnd, quietUntil | js/core/events.js",
@@ -22,7 +23,7 @@ const SELF_NEED = [
   "PERMS, useSkill, commitShift, startNewShift | js/systems/shifts.js",
   "BSM_AT, openBasement, feedHeart, afterReset | js/systems/basement.js",
   "HORRORS, spawnHorror, clearHorror, hrTog | js/systems/horror.js",
-  "DIALOGS, startDialog, DLG | js/systems/petrovich.js",
+  "DIALOGS, startDialog, DLG, TALKS, startTalk | js/systems/petrovich.js",
   "render | js/ui/interface.js",
   "openShift, closeShift, drawSkillBar | js/ui/shop.js",
   "showToast, note | js/ui/popups.js",
