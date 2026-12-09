@@ -1,5 +1,5 @@
 /* economy.js — добыча: цены, кэш базы, perClick/perSec, квота и жизни,
-   офлайн-доход (AWAY/grantAway) */
+   офлайн-доход (AWAY/grantAway), квитанции «владельца» (0.0.16) */
 
 /* БАЛАНС ЦЕН (перебалансировка «игра идёт слишком быстро»). Цена = base × COST_MUL × рост^купленное_количество.
    COST_MUL — общий множитель базовых цен; GROW_DEFAULT — рост цены за каждую купленную штуку (было 1.3); у малых шестерёнок
@@ -40,6 +40,14 @@ const perSec = () => base().auto * (hzMults() ? base().mult : 1) * hzAuto() * bu
 /* PAY_WINDOW — за сколько секунд до срока можно выплатить квоту вручную. Время не сбрасывается: остаток сохраняется
    и к нему добавляется новый период (см. nextQuota). */
 const Q = {START: 300, PERIOD: 300, PAY_WINDOW: 60, FIRST: 100, GROW: 1.25, SHARE: 0.6, LIVES: 3};
+/* КВИТАНЦИИ «ВЛАДЕЛЬЦА» (0.0.16, слой 1): при срыве квоты владелец отвечает «мотивационной» бумажкой.
+   Чистый текст, на баланс не влияет — сердечки показывают жизни как раньше. */
+const OWNER_NOTES = [
+  "Уведомление: жизнь изъята за неисполнение плана. С уважением, служба мотивации (должность сокращена).",
+  "Вы не выполнили план. Мы верим в вас. Ваша вера будет учтена при следующей оптимизации.",
+  "Арендатор напоминает: завод принадлежит не вам. Жизни — тем более."
+];
+const ownerNote = () => OWNER_NOTES[Math.floor(Math.random() * OWNER_NOTES.length)];
 const qEl = document.getElementById("quota"), qPay = document.getElementById("qpay"), overEl = document.getElementById("over");
 if (S.q && !(Number.isFinite(S.q.quota) && Number.isFinite(S.q.left) && Number.isFinite(S.q.lives))) delete S.q;
 function qStart() {
@@ -58,10 +66,11 @@ function settle() {
     S.gems -= q.quota; q.streak++;
     dlog("QUOTA", "выплачено " + fmt(q.quota) + ", серия " + q.streak);
     note("Квота выплачена: −" + fmt(q.quota) + " деталей");
+    if (q.streak === 3) note("Серия ×3! Владелец прислал стикер «Молодец». Стоимость стикера вычтена из фонда мотивации.", "#a16207");
   } else {
     q.lives--; q.streak = 0;
     dlog("QUOTA", "НЕ выплачено " + fmt(q.quota) + ", жизни: " + q.lives);
-    note("Квота не выплачена! Потеряна жизнь", "#a3202e");
+    note("Квота не выплачена! " + ownerNote(), "#a3202e");
     if (q.lives <= 0) { gameOver(); return; }
   }
   nextQuota(); save(); render(); qUpdate();
