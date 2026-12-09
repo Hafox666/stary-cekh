@@ -3,8 +3,8 @@
 Файл для разработчика и для ИИ-ассистента. Цель: любая правка без полного
 разбора проекта. Обновляйте этот файл вместе с каждым патчем.
 
-Текущая версия: **0.0.15** (самопроверка загрузки: safeStep + core/selfcheck.js —
-понятное сообщение об обрыве загрузки вместо тихо сломанной игры).
+Текущая версия: **0.0.16** (лор «Три слоя», слой 1: сюжетные диалоги Петровича
+с триггерами, сплетни капёрки, квитанции «владельца» при срыве квоты).
 Запуск: двойной щелчок по `index.html`. Сборщики, ES-модули, зависимости — не использовать.
 
 ---
@@ -37,14 +37,14 @@
 ### JS — systems (игровая логика)
 | Файл | Содержимое |
 |---|---|
-| `js/systems/economy.js` | цены `cost`, кэш `base()`, `perClick/perSec`, квота `Q`/`qStart`/`settle`/`qUpdate`, офлайн-доход `AWAY_*`/`grantAway` |
+| `js/systems/economy.js` | цены `cost`, кэш `base()`, `perClick/perSec`, квота `Q`/`qStart`/`settle`/`qUpdate`, офлайн-доход `AWAY_*`/`grantAway`, квитанции «владельца» `OWNER_NOTES` (0.0.16) |
 | `js/systems/upgrades.js` | `UPS`, таблицы `WORKSHOP/AUTOMATION`, `ICONS`, ступени `TIERS`, кнопки списков, `clampOwn` |
 | `js/systems/hazards.js` | `HAZARDS`, состояние `hz`, спавн/очистка, мини-игры `MINI`, тикер `every(1000)` |
 | `js/systems/bonuses.js` | `BONUSES`, бафф `buff`, иммунитет `immuneUntil`, `bonusDue/spawnBonus`, тикер `every(500)`, спрайт `HAT_SVG` |
 | `js/systems/shifts.js` | смены: `PERMS`, `permLvl`, кулдауны `skillCd`, `useSkill`, `shiftReward`, `commitShift/startNewShift` |
 | `js/systems/basement.js` | подвал: `BSM_AT`, `openBasement`, пульс/аритмия `pulseUntil/arhUntil`, тьма `S.dark`, `feedHeart`, очередь диалогов `queueDlg` |
 | `js/systems/horror.js` | `HORRORS`, скримеры, `spawnHorror/clearHorror`, `hrTog`, спрайты `HR_SVG/FACE_SVG/SHADOW_SVG` (живут здесь — файл дополняет их на загрузке) |
-| `js/systems/petrovich.js` | `DIALOGS`, движок диалогов (`startDialog/showNode/typed/endDialog`), приветствие |
+| `js/systems/petrovich.js` | `DIALOGS`, движок диалогов (`startDialog/showNode/typed/endDialog`), приветствие, сюжетные триггеры `LORE_TRIGGERS` и сплетни `GOSSIP` (0.0.16) |
 
 ### JS — visual (чистые данные и отрисовка)
 | Файл | Содержимое |
@@ -66,7 +66,7 @@
 ### Точка входа
 | Файл | Содержимое |
 |---|---|
-| `js/main.js` | инициализация после загрузки всех файлов: одноразовые вызовы ЧЕРЕЗ `safeStep` (0.0.15), автосохранение, офлайн-начисление, флаг `window.__CEKH_INIT_OK`, `startGameLoop()`, `render()`, журнал правок [1]–[14] |
+| `js/main.js` | инициализация после загрузки всех файлов: одноразовые вызовы ЧЕРЕЗ `safeStep` (0.0.15), автосохранение, офлайн-начисление, флаг `window.__CEKH_INIT_OK`, `startGameLoop()`, `render()`, журнал правок [1]–[15] |
 
 ---
 
@@ -110,7 +110,7 @@ data/config.js → data/rooms.js → data/save.js → core/state.js → core/eve
 3. Новая опасность → `HAZARDS` + спрайт в `visual/hazardSprites.js` + (если есть) мини-игра в `hazards.js` (`MINI`).
 4. Новый хоррор → `horror.js` (`HORRORS` + спрайт там же).
 5. Новый бонус → `BONUSES` + обработчик в `BONUS_RUN` в `bonuses.js`.
-6. Новый диалог → `DIALOGS` в `petrovich.js`, запуск через `queueDlg("id")`.
+6. Новый диалог → `DIALOGS` в `petrovich.js`, запуск через `queueDlg("id")` (сюжетные диалоги 0.0.16 идут через триггеры `LORE_TRIGGERS` там же).
 7. Новый навык → `PERMS` в `shifts.js`; влияние на игру — читать `permLvl("id")` в нужном месте (см. примеры `handsMult`, `darkGainMult`, `useSkill`).
 8. Новая комната → `ROOMS` в `data/rooms.js` + `<section class="room">` в index.html + SVG-фон.
 9. Переменные/функции/ID не переименовывать без необходимости; ключ сохранения `crystal-clicker-v1` — никогда.
@@ -140,6 +140,11 @@ data/config.js → data/rooms.js → data/save.js → core/state.js → core/eve
 9. F5 после `save()` — прогресс на месте.
 10. Сейв от предыдущей версии загружается без потерь.
 11. Самопроверка (0.0.15): из рабочей КОПИИ проекта убрать один `<script>` (например, `js/systems/bonuses.js`) → при перезагрузке игра показывает «Игра загрузилась не полностью» со списком недостающих глобалов, а не молчит; в исправной копии сообщения нет, в журнале Debug запись «самопроверка загрузки: OK».
+
+Дополнительно для 0.0.16 (лор): сюжетные диалоги (`owner`, `valera`, `zina`, `gudok`)
+проходятся выборами до конца; сплетни видны как тост «Капёрка: …» (в логе Debug —
+записи `DLG сплетня: …`); при срыве квоты текст — «Квота не выплачена!» + случайная
+квитанция «владельца».
 
 Полный прогон всех 11 пунктов — на релизные версии. Для промежуточных правок —
 только затронутые пункты + п. 1, 2, 9.
