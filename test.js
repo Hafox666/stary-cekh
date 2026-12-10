@@ -1,0 +1,297 @@
+// Автотест 0.0.17+0.0.18 — капёрка/портреты + ночная смена и стадии Тьмы.
+// Загружает файлы в vm с заглушками DOM/игры и проверяет:
+//  1. у каждого говорящего в DIALOGS есть PERSONAS и портрет в FACES;
+//  2. TALKS целостны (диалоги существуют, палитры есть);
+//  3. ротация разговоров 1→2→3→_none→сброс счётчика;
+//  4. drawKapt собирает карточки строго по порогам присутствия;
+//  5. портрет над диалогом;
+//  6. таблица DARK_STAGES и границы darkStage();
+//  7. isNight/nightMult при dayT внутри и вне ночного окна (с учётом модulo);
+//  8. nightMult в perClick/perSec (×1,25 ночью, ×1 днём);
+//  9. тик Тьмы: рост ночью, затухание днём, кап 100 → пробуждение, пульс блокирует;
+// 10. тикер времени суток: индикатор и класс body.night;
+// 11. commitShift сбрасывает dayT (и shift), начисляет рубли;
+// 12. DIALOGS.night существует и говорит Петрович.
+const fs = require("fs"), vm = require("vm"), path = require("path");
+const DIR = __dirname;
+
+let pass = 0, fail = 0;
+function ok(cond, name) { if (cond) { pass++; console.log("  ok  " + name); } else { fail++; console.log("FAIL  " + name); } }
+
+// ---- заглушки DOM ----
+function elemStub(id) {
+  const e = {
+    id, children: [], style: { setProperty() {}, borderColor: "", color: "" },
+    hidden: false, innerHTML: "", textContent: "", onclick: null, src: "", alt: "",
+    appendChild(c) { this.children.push(c); return c; },
+  };
+  Object.defineProperty(e, "innerHTML", {
+    get() { return this._html || ""; },
+    set(v) { this._html = v; if (v === "") this.children = []; },
+  });
+  return e;
+}
+const elems = {};
+const documentStub = {
+  visibilityState: "visible",
+  body: { classList: { _s: new Set(), toggle(c, f) { if (f === undefined) f = !this._s.has(c); f ? this._s.add(c) : this._s.delete(c); return f; } } },
+  getElementById(id) { return elems[id] || (elems[id] = elemStub(id)); },
+  createElement() { return elemStub("anon"); },
+};
+// ---- заглушки игры ----
+const everyFns = [];
+const sandbox = {
+  console, document: documentStub, performance: { now: () => Date.now() },
+  noMotion: true, MAXN: 1e12,
+  S: { total: 0, gems: 0, over: false, flags: {}, own: {},
+       q: { streak: 0, lives: 3, quota: 100, left: 300 },
+       rub: 0, perm: {}, skillCh: {}, skillCd: {}, basement: false,
+       dayT: 0, shift: 0, dark: 0, heartFeeds: 0, hOff: false },
+  Q: { LIVES: 3 },
+  dlog() {}, render() {}, save() {}, showToast() {}, note() {},
+  setTimeout() { return 0; }, clearTimeout() {},
+  every(ms, fn) { everyFns.push(fn); return everyFns.length; },
+  stopEvery() {}, rnd(a, b) { return a; }, buff() {},
+  // fmt-заглушки (config.js не грузим)
+  fmt: n => String(n), fmtD: n => String(n), fmtT: s => s + "с",
+  setText(el, t) { if (el && el.textContent !== t) el.textContent = t; },
+  // системы, которых нет в песочнице (horror/bonuses/hazards/navigation/shop)
+  scare() {}, clearHorror() {}, clearBonus() {}, clearHaz() {},
+  refreshRooms() {}, fade() {}, hrTog() {},
+  immuneUntil: 0, quietUntil: 0, nextHrAt: 0, frenzy: false,
+  hz: null, hr: null, bn: null,
+  hzMults: () => true, hzClick: () => 1, hzAuto: () => 1, buffMult: () => 1,
+  UPS: [], MULT: 2, RUB_PER_10MIN: 100,
+  // el — копия реализации из config.js (через createElement нашего стаба)
+  el(tag, cls, txt) {
+    const d = documentStub.createElement(tag);
+    if (cls) d.className = cls;
+    if (txt != null) d.textContent = txt;
+    return d;
+  },
+  flagOn(k) { return !!(sandbox.S.flags && sandbox.S.flags[k]); },
+};
+vm.createContext(sandbox);
+
+for (const f of ["js/data/faces.js", "js/systems/petrovich.js", "js/systems/basement.js", "js/systems/shifts.js", "js/systems/economy.js"])
+  vm.runInContext(fs.readFileSync(path.join(DIR, f), "utf8"), sandbox, { filename: f });
+
+const get = (expr) => vm.runInContext(expr, sandbox);
+
+// ---- 1. покрытие портретами ----
+console.log("\n[1] Портреты: каждый говорящий покрыт PERSONAS/FACES");
+const whoList = get(`(() => { const s = new Set();
+  for (const [id, d] of Object.entries(DIALOGS))
+    for (const [k, n] of Object.entries(d.nodes)) if (n.who) s.add(n.who);
+  return [...s]; })()`);
+console.log("  говорящие: " + whoList.join(", "));
+let covered = true;
+for (const who of whoList) {
+  const p = get(`PERSONAS[${JSON.stringify(who)}]`);
+  const face = p && get(`FACES[${JSON.stringify(p.face)}]`);
+  const good = !!(p && typeof face === "string" && face.startsWith("<svg") && face.includes("</svg>"));
+  if (!good) covered = false;
+  ok(good, `${who} → PERSONAS + FACES (SVG)`);
+}
+ok(covered, "все говорящие покрыты");
+
+// ---- 2. целостность TALKS ----
+console.log("\n[2] TALKS: диалоги существуют, палитры на месте");
+const talkIds = get("Object.keys(TALKS)");
+ok(talkIds.join(",") === "petr,sem,len,zhen", "состав NPC: petr, sem, len, zhen");
+for (const id of talkIds) {
+  const t = get(`TALKS[${JSON.stringify(id)}]`);
+  const p = get(`PERSONAS[${JSON.stringify(t.name)}]`);
+  ok(!!p, `${t.name}: PERSONAS есть`);
+  ok(!!(p && get(`FACES[${JSON.stringify(p.face)}]`)), `${t.name}: портрет в FACES есть`);
+  ok(t.dlg.length === 3, `${t.name}: три темы разговоров`);
+  let allExist = true, startOk = true;
+  for (const dlgId of t.dlg.concat(["talk_" + id + "_none"])) {
+    const d = get(`DIALOGS[${JSON.stringify(dlgId)}]`);
+    if (!d) allExist = false;
+    else if (!d.nodes[d.start]) startOk = false;
+  }
+  ok(allExist, `${t.name}: talk_* и talk_*_none есть в DIALOGS`);
+  ok(startOk, `${t.name}: у всех диалогов есть стартовый узел`);
+}
+
+// ---- 3. ротация разговоров ----
+console.log("\n[3] Ротация: 1 → 2 → 3 → «новостей нет» → сброс");
+sandbox.S.flags = {}; // чистые флаги
+get(`endDialog()`); // гасим активный диалог, если остался
+const run = get("startTalk");
+const dlgId = () => get("DLG.id");
+const counter = (id) => sandbox.S.flags["talk_" + id] | 0;
+const expect = (id, wantDlg, wantCnt, label) => {
+  run(id);
+  ok(dlgId() === wantDlg && counter(id) === wantCnt, `${label}: ${dlgId()} (счётчик ${counter(id)})`);
+  get("endDialog()");
+};
+expect("petr", "talk_petr_1", 1, "первый разговор");
+expect("petr", "talk_petr_2", 2, "второй разговор");
+expect("petr", "talk_petr_3", 3, "третий разговор");
+expect("petr", "talk_petr_none", 0, "четвёртый — «новостей нет», счётчик сброшен");
+expect("petr", "talk_petr_1", 1, "пятый — круг пошёл заново");
+
+// разговор не стартует, если диалог уже активен
+run("petr"); // счётчик станет 2
+const dlgDuring = dlgId(), cntDuring = counter("petr");
+run("petr"); // попытка во время активного
+ok(dlgId() === dlgDuring && counter("petr") === cntDuring, "повторный startTalk во время диалога — игнор");
+get("endDialog()");
+
+// ---- 4. пороги присутствия в капёрке ----
+console.log("\n[4] drawKapt: состав карточек по прогрессу");
+const kapt = elems["kapt"];
+const setProgress = (total, streak) => { sandbox.S.total = total; sandbox.S.q.streak = streak; };
+const drawCount = () => { get("drawKapt()"); return kapt.children.length; };
+ok(kapt, "элемент #kapt найден");
+setProgress(0, 0);    ok(drawCount() === 1, "0 деталей, 0 серии → 1 карточка (Петрович)");
+setProgress(0, 1);    ok(drawCount() === 2, "первая выплаченная квота → +Семёныч (2)");
+setProgress(10000, 1); ok(drawCount() === 3, "10 000 суммарных → +Лёня (3)");
+setProgress(50000, 1); ok(drawCount() === 4, "50 000 суммарных → +Женя (4)");
+setProgress(10000, 1); ok(drawCount() === 3, "прогресс ниже порога Жени → Женя ушла (3)");
+// палитра на карточке = акцент персоны
+const firstCard = kapt.children[0];
+ok(firstCard.style.borderColor && firstCard.children.length === 3, "карточка: рамка в цвете персоны + 3 элемента (фото/инфо/кнопка)");
+
+// ---- 5. портрет в диалоговом окне ----
+console.log("\n[5] Портрет над диалогом");
+run("petr");
+const faceBox = elems["dlgface"];
+ok(faceBox.hidden === false && (faceBox._html || "").startsWith("<svg"),
+   "у Петровича портрет показан и это SVG");
+ok(elems["dlgwho"].style.color === get(`PERSONAS["Петрович"].accent`), "имя окрашено в акцент персоны");
+get("endDialog()");
+// неизвестный говорящий слоя 3: узел с who "???" получает силуэт shadow.
+// Сюжетных диалогов с «???» пока нет — добавляем тестовый узел в песочнице.
+get(`DIALOGS.__t_shadow = {start:"a", nodes:{a:{who:"???", text:"…", next:"b"}, b:{text:"(голос без лица)"}}}`);
+get(`startDialog("__t_shadow")`);
+const shadowFace = get(`FACES[PERSONAS["???"].face]`);
+const shadowMark = shadowFace.slice(60, 110); // фрагмент разметки капюшона — однозначная метка
+ok(faceBox.hidden === false && (faceBox._html || "").includes(shadowMark),
+   "«???» показывает силуэт shadow");
+ok(elems["dlgwho"].style.color === get(`PERSONAS["???"].accent`), "имя «???» окрашено в его акцент");
+// узел без who не меняет говорящего (лицо прежнего персонажа)
+get(`showNode("b")`);
+ok((faceBox._html || "").includes(shadowMark), "узел без who — портрет прежнего говорящего");
+get("endDialog()");
+
+// ═══ 0.0.18: ночная смена и стадии Тьмы ═══
+// Порядок важен: commitShift ([11]) пересоздаёт объект S — идёт в конце секций, зависимых от S.
+
+// ---- 6. таблица DARK_STAGES и границы darkStage() ----
+console.log("\n[6] DARK_STAGES: таблица и границы стадий");
+ok(get("DARK_STAGES.length") === 4, "четыре стадии");
+ok(get(`DARK_STAGES.map(s => s.name).join(",")`) === "Тихо,Неспокойно,Тревога,Бездна", "имена: Тихо/Неспокойно/Тревога/Бездна");
+ok(get(`DARK_STAGES.map(s => s.max).join(",")`) === "20,50,80,100", "пороги max: 20/50/80/100");
+ok(get(`DARK_STAGES.map(s => s.horMult).join(",")`) === "1,0.9,0.8,0.7", "horMult: 1/0.9/0.8/0.7");
+ok(get(`DARK_STAGES.map(s => s.eyesMult).join(",")`) === "1,1,1.25,1.5", "eyesMult: 1/1/1.25/1.5");
+ok(get(`DARK_STAGES.map(s => !!s.stuk).join(",")`) === "false,false,false,true", "stuk только у «Бездны»");
+const stageAt = d => { sandbox.S.dark = d; return get("darkStage().name"); };
+const stageCases = [[0,"Тихо"],[19,"Тихо"],[20,"Неспокойно"],[49,"Неспокойно"],[50,"Тревога"],[79,"Тревога"],[80,"Бездна"],[99,"Бездна"],[100,"Бездна"]];
+let stagesOk = true;
+for (const [d, want] of stageCases) if (stageAt(d) !== want) { stagesOk = false; ok(false, `dark=${d} → ${stageAt(d)}, ожидалось «${want}»`); }
+ok(stagesOk, `границы darkStage(): ${stageCases.map(c => c[0] + "→" + c[1]).join(", ")}`);
+
+// ---- 7. isNight/nightMult при dayT внутри и вне ночного окна ----
+console.log("\n[7] Суточный цикл: isNight/nightMult");
+// сутки 600 с, ночь — последние 240 с (dayT 360–599), модulo DAY_CYCLE
+const cycleCases = [[0,false],[359,false],[360,true],[599,true],[600,false],[601,false],[959,false],[960,true],[1199,true],[1200,false]];
+let cycleOk = true;
+for (const [t, want] of cycleCases) {
+  sandbox.S.dayT = t;
+  const got = get("isNight()");
+  const m = get("nightMult()");
+  if (got !== want || m !== (want ? 1.25 : 1)) { cycleOk = false; ok(false, `dayT=${t} → isNight=${got}, nightMult=${m} (ожидалось ${want}/${want ? 1.25 : 1})`); }
+}
+ok(cycleOk, `isNight/nightMult: ${cycleCases.map(c => c[0] + "→" + (c[1] ? "ночь×1.25" : "день×1")).join(", ")}`);
+
+// ---- 8. nightMult в perClick/perSec ----
+console.log("\n[8] Добыча: nightMult в perClick/perSec");
+sandbox.UPS = [{ id: "t", click: 4, auto: 3 }];
+sandbox.S.own = { t: 1 };
+get("invalidateCache()");
+sandbox.S.dayT = 100; // день
+ok(get("perClick()") === 5 && get("perSec()") === 3, "день: perClick 5, perSec 3 (без ночного множителя)");
+sandbox.S.dayT = 500; // ночь
+ok(get("perClick()") === 6.25 && get("perSec()") === 3.75, "ночь: perClick ×1.25 (6.25), perSec ×1.25 (3.75)");
+
+// ---- 9. тик Тьмы: рост/затухание/пробуждение/пульс ----
+console.log("\n[9] Тик Тьмы (every 10 с): рост ночью, затухание днём, кап 100, пульс");
+// находим тик Тьмы среди зарегистрированных таймеров: единственный, кто меняет S.dark
+const findDarkTick = () => {
+  for (const fn of everyFns) {
+    const keep = { dark: sandbox.S.dark, dayT: sandbox.S.dayT, basement: sandbox.S.basement, over: sandbox.S.over, hOff: sandbox.S.hOff, total: sandbox.S.total };
+    sandbox.S.dark = 50; sandbox.S.dayT = 500; sandbox.S.basement = true; sandbox.S.over = false; sandbox.S.hOff = true; sandbox.S.total = 0;
+    delete sandbox.S.flags.dlgQueue;
+    let changed = false;
+    try { fn(); changed = sandbox.S.dark === 51; } catch (e) {}
+    Object.assign(sandbox.S, keep);
+    if (changed) return fn;
+  }
+  return null;
+};
+const darkTick = findDarkTick();
+ok(!!darkTick, "тик Тьмы найден среди таймеров");
+const runDark = (dark, dayT, basement) => {
+  sandbox.S.dark = dark; sandbox.S.dayT = dayT; sandbox.S.basement = basement; sandbox.S.over = false;
+  delete sandbox.S.flags.dlgQueue;
+  darkTick();
+  return sandbox.S.dark;
+};
+if (darkTick) {
+  ok(runDark(50, 500, true) === 51, "ночь: +1% (50 → 51)");
+  ok(runDark(50, 100, true) === 48, "день: −2% (50 → 48), затухание не подавлено");
+  ok(runDark(50, 500, false) === 50, "без подвала: Тьма не меняется");
+  sandbox.S.gems = 1000;
+  ok(runDark(99, 500, true) === 18 && sandbox.S.gems === 800, "100%: пробуждение — Тьма сброшена до 18, −20% деталей (1000 → 800)");
+  // пульс блокирует и рост, и затухание
+  sandbox.S.basement = true; sandbox.S.over = false; sandbox.S.gems = 1e6; sandbox.S.heartFeeds = 0;
+  sandbox.S.dark = 50; sandbox.S.dayT = 100;
+  get("feedHeart()"); // пульс +60 с, Тьма +18
+  delete sandbox.S.flags.dlgQueue;
+  get("endDialog()"); // feedHeart ставил «heart» в очередь — гасим
+  ok(sandbox.S.dark === 68, "кормление: Тьма 50 → 68 (+18), пульс активен");
+  darkTick();
+  ok(sandbox.S.dark === 68, "пока пульс — тик Тьмы не меняет её (68)");
+}
+
+// ---- 10. тикер времени суток: индикатор и body.night ----
+console.log("\n[10] Индикатор #daynight и оверлей body.night");
+const daynightFn = everyFns.find(fn => {
+  try { sandbox.S.dayT = 100; sandbox.S.over = false; fn(); return (elems["daynight"].textContent || "").includes("День"); }
+  catch (e) { return false; }
+});
+ok(!!daynightFn, "тикер времени суток найден");
+if (daynightFn) {
+  sandbox.S.flags.q_night = true; // nightFall не должен дёргать диалог в тесте
+  sandbox.S.dayT = 100; daynightFn();
+  ok((elems["daynight"].textContent || "").includes("День"), "день: индикатор «День…»");
+  ok(!documentStub.body.classList._s.has("night"), "день: класс body.night снят");
+  sandbox.S.dayT = 500; daynightFn();
+  ok((elems["daynight"].textContent || "").includes("Ночь"), "ночь: индикатор «Ночь…»");
+  ok(documentStub.body.classList._s.has("night"), "ночь: body.night включён (оверлей)");
+}
+
+// ---- 11. commitShift: сброс dayT/shift, начисление рублей ----
+console.log("\n[11] commitShift: новая смена");
+sandbox.afterReset = () => {}; // тяжёлые соседи не грузим
+sandbox.openShift = () => {};
+sandbox.S.dayT = 555; sandbox.S.shift = 600; sandbox.S.rub = 0;
+sandbox.S.perm = {}; sandbox.S.skillCh = {}; sandbox.S.skillCd = {}; sandbox.S.flags = {};
+sandbox.S.hOff = false; sandbox.S.over = false;
+get("commitShift()");
+ok(sandbox.S.dayT === 0, "dayT сброшен до 0 (суточный цикл начинается заново)");
+ok(sandbox.S.shift === 0, "shift сброшен до 0");
+ok(sandbox.S.rub === 100, "рубли начислены: 600 с → 100 ₽");
+
+// ---- 12. DIALOGS.night ----
+console.log("\n[12] Диалог «night»");
+const nightDlg = get("DIALOGS.night");
+ok(!!nightDlg && !!nightDlg.nodes[nightDlg.start], "DIALOGS.night существует, стартовый узел на месте");
+ok(nightDlg && nightDlg.nodes.n1.who === "Петрович", "говорит Петрович");
+ok(nightDlg && nightDlg.nodes.n1.choices.length === 2, "два варианта ответа");
+
+console.log(`\nИТОГ: ${pass} ok, ${fail} fail`);
+process.exit(fail ? 1 : 0);
