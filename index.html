@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Старый цех</title>
-<!-- Старый цех 0.0.17 — многофайловый проект. Структура: css/, js/ (data→core→systems→ui→visual), assets/, _source/.
+<!-- Старый цех 0.0.18 — многофайловый проект. Структура: css/, js/ (data→core→systems→ui→visual), assets/, _source/.
      Порядок подключения скриптов — по цепочке зависимостей загрузки (data → core → systems → ui → visual → main);
      отличия от шаблона и причины — в отчёте к рефакторингу и в заголовках файлов.
      js/core/selfcheck.js подключён последним — после main.js, чтобы сработать даже при обрыве загрузки (см. WORKFLOW.md п. 3). -->
@@ -106,6 +106,7 @@
   <p class="rate">деталей на складе</p>
   <p class="rate" id="rate"></p>
   <p class="rate" id="cps">Кликов в секунду: 0</p>
+  <p class="rate" id="daynight"></p> <!-- время суток (0.0.18): «День · ночь через M:SS» / «Ночь · рассвет через M:SS» -->
   <p class="rate" id="buff" hidden></p>
   <div class="quota" id="quota" hidden><span class="hearts" id="hearts"></span><span id="qtext"></span><button id="qpay">Выплатить</button></div>
 
@@ -178,6 +179,7 @@
 <button class="dbgbtn" id="dbgbtn" hidden>DEBUG</button>
 <div class="skbar" id="skillbar" hidden></div>
 <div class="dark" id="dark"></div>
+<div class="nightfx" id="nightfx"></div> <!-- ночной оверлей (0.0.18): включается классом body.night -->
 <div class="scare" id="scare" hidden></div>
 <script src="js/data/config.js"></script>
 <script src="js/data/rooms.js"></script>

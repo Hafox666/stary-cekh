@@ -78,7 +78,7 @@ function commitShift() { // конец смены: начисляем рубли
   const sec = S.shift || 0, reward = shiftReward(sec);
   const keep = {rub: (S.rub || 0) + reward, perm: S.perm || {}, flags: S.flags || {}, hOff: S.hOff, shifts: (S.shifts || 0) + 1, lastReward: reward, lastShift: sec, shopOpen: true, skillCh: S.skillCh || {}, skillCd: {}}; // skillCh/skillCd — навыки 0.0.13: заряды переживают смену (пополнение — в startNewShift), кулдаун сгорает
   dlog("SYS", "смена окончена: " + fmtDur(sec) + ", +" + reward + " ₽");
-  S = Object.assign({gems: 0, total: 0, own: {}, shift: 0}, keep);
+  S = Object.assign({gems: 0, total: 0, own: {}, shift: 0, dayT: 0}, keep);
   save(); clearHaz(); afterReset(); render();
   openShift("shop");
 }

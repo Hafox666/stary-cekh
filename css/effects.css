@@ -15,6 +15,10 @@
 @media (prefers-reduced-motion: reduce){.hz,.hzfx{animation:none}}
 .dark{position:fixed;inset:0;z-index:15;pointer-events:none;opacity:0;transition:opacity .4s;background:radial-gradient(circle 110px at var(--sx,50%) var(--sy,45%),transparent 0,rgba(0,0,0,.97) 100%)}
 .dark.on{opacity:1}
+/* НОЧНОЙ ОВЕРЛЕЙ (0.0.18): приглушает цех синевой; включается классом body.night (ставит basement.js). */
+.nightfx{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity 1.2s;background:linear-gradient(180deg,rgba(10,14,34,.5),rgba(5,7,18,.68) 70%,rgba(3,4,12,.75))}
+body.night .nightfx{opacity:1}
+@media (prefers-reduced-motion: reduce){.nightfx{transition:none}}
 .hz.under{z-index:14}
 .bngame{position:fixed;inset:0;z-index:22;pointer-events:none;overflow:hidden}
 .bngame>*{pointer-events:auto}

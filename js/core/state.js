@@ -13,6 +13,8 @@ function sanitize() {
   if (!Number.isFinite(S.dark) || S.dark < 0) S.dark = 0;
   S.dark = Math.min(100, S.dark);
   if (!Number.isInteger(S.heartFeeds) || S.heartFeeds < 0) S.heartFeeds = 0;
+  /* Ночная смена (0.0.18): позиция в суточном цикле (секунды); в старых сохранениях поля просто нет */
+  if (!Number.isFinite(S.dayT) || S.dayT < 0) S.dayT = 0;
   /* Навыки за рубли (0.0.13): заряды и метка кулдауна; в старых сохранениях их просто нет */
   if (!S.skillCh || typeof S.skillCh !== "object") S.skillCh = {};
   for (const k in S.skillCh) if (!Number.isInteger(S.skillCh[k]) || S.skillCh[k] < 0) S.skillCh[k] = 0;

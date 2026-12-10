@@ -22,8 +22,9 @@ Object.assign(HR_SVG, {
   stuk:'<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="8" y="18" width="84" height="16" rx="7" fill="#7d8a99" stroke="#4a5560" stroke-width="3"/><rect x="8" y="52" width="84" height="16" rx="7" fill="#7d8a99" stroke="#4a5560" stroke-width="3"/><circle cx="24" cy="26" r="6" fill="#4a5560"/><circle cx="76" cy="60" r="6" fill="#4a5560"/><path d="M28 84q8-10 16 0t16 0t16 0" stroke="#9fd8ff" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M34 8q4 4 0 8M66 8q4 4 0 8" stroke="#9fd8ff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>',
   whisper:'<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8a42 42 0 0 1 30 72 34 34 0 0 0-40-54A26 26 0 0 1 50 8z" fill="#3d3350" stroke="#6b5a94" stroke-width="3"/><circle cx="44" cy="46" r="5" fill="#b9a7e8"/><circle cx="60" cy="52" r="4" fill="#8a76c2"/><circle cx="52" cy="66" r="2.6" fill="#6b5a94"/></svg>'
 });
-/* Пауза между хоррорами с учётом Тьмы: на 100% тьмы события идут в 1,4 раза чаще (rnd даёт [100с, 200с] → [71с, 143с]). */
-const horGap = () => rnd(EVT.horror) * (1 - (S.dark || 0) / 250);
+/* Пауза между хоррорами с учётом Тьмы и стадии (0.0.18): на 100% тьмы события идут в 1,4 раза чаще
+   (rnd даёт [100с, 200с] → [71с, 143с]); стадии Тьмы (DARK_STAGES) и ночь (NIGHT_HOR) перемножаются. */
+const horGap = () => rnd(EVT.horror) * (1 - (S.dark || 0) / 250) * darkStage().horMult * (isNight() ? NIGHT_HOR : 1);
 let hr = null, nextHrAt = performance.now() + rnd(EVT.first), actx = null;
 const hrEl = document.getElementById("hr"), darkEl = document.getElementById("dark"), scareEl = document.getElementById("scare"), hrTogEl = document.getElementById("hrtog");
 function hrFactor(k) { return hr && HORRORS[hr.type][k] !== undefined ? HORRORS[hr.type][k] : 1; }
@@ -74,7 +75,7 @@ function spawnHorror(type) {
   hrEl.classList.toggle("under", type === "dark");
   if (H.timed) { sting(); hr.t = setTimeout(() => {
     if (!hr) return;
-    const loss = S.gems * 0.1 * (1 + (S.dark || 0) / 100); S.gems -= loss; // Тьма усиливает штраф «глаз»
+    const loss = S.gems * 0.1 * (1 + (S.dark || 0) / 100) * darkStage().eyesMult; S.gems -= loss; // Тьма и её стадия усиливают штраф «глаз»
     showToast("Тьма забрала " + fmt(loss) + " деталей", 4000);
     clearHorror();
   }, H.timed); }

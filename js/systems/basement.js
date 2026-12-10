@@ -28,10 +28,51 @@ every(1000, () => {
 });
 /* ═══ СЕРДЦЕ ЗАВОДА — содержимое подвала.
    Кормление (кнопка в комнате «Подвал») даёт пульс ×2 ко всей добыче на 60 секунд (продлевается повторной подачей),
-   но поднимает Тьму на HEART_DARK %. Тьма: ускоряет хорроры (horGap), усиливает штраф «глаз», а на 100% — ПРОБУЖДЕНИЕ:
+   но поднимает Тьму на HEART_DARK %. Тьма живёт стадиями (DARK_STAGES: «Тихо» → «Бездна»): ускоряет хорроры
+   (horGap), усиливает штраф «глаз», на стадии «Бездна» — редкий стук в трубах; на 100% — ПРОБУЖДЕНИЕ:
    −20% деталей и аритмия ×0,5 на 60 секунд (S.dark сбрасывается до HEART_DARK после пробуждения).
-   Когда сердце не кормят, Тьма медленно угасает (HEART_DECAY % раз в 10 секунд). */
+   Днём, когда сердце не кормят, Тьма медленно угасает (HEART_DECAY % раз в 10 секунд);
+   ночью затухание не выполняется — вместо него Тьма растёт сама (см. NIGHT_* ниже). */
 const HEART_DARK = 18, HEART_PULSE_MS = 60000, HEART_DECAY = 2;
+/* СТАДИИ ТЬМЫ (0.0.18): именованные ступени S.dark. horMult — множитель паузы между хоррорами
+   (меньше = чаще), eyesMult — усиление штрафа «глаз», stuk — редкий стук в трубах вне событий.
+   Ступенчатые скачки на границах — осознанно, сглаживание не нужно. Стадия «Тихо» = поведение до 0.0.18. */
+const DARK_STAGES = [
+  {max: 20,  name: "Тихо",       horMult: 1,   eyesMult: 1},
+  {max: 50,  name: "Неспокойно", horMult: 0.9, eyesMult: 1},
+  {max: 80,  name: "Тревога",    horMult: 0.8, eyesMult: 1.25},
+  {max: 100, name: "Бездна",     horMult: 0.7, eyesMult: 1.5, stuk: true}
+];
+const darkStage = () => DARK_STAGES.find(s => (S.dark || 0) < s.max) || DARK_STAGES[DARK_STAGES.length - 1];
+/* НОЧНАЯ СМЕНА (0.0.18): сутки DAY_CYCLE с, из них последние NIGHT_LEN с — ночь.
+   Ночью: добыча ×NIGHT_MULT, хорроры чаще (horGap ×NIGHT_HOR), Тьма растёт сама (+NIGHT_DARK % раз в 10 с),
+   а тик затухания (−HEART_DECAY %) НЕ выполняется. dayT крутится в главном тике (game.js), как S.shift. */
+const DAY_CYCLE = 600, NIGHT_LEN = 240, NIGHT_DARK = 1, NIGHT_MULT = 1.25, NIGHT_HOR = 0.9;
+const isNight = () => (S.dayT || 0) % DAY_CYCLE >= DAY_CYCLE - NIGHT_LEN;
+const nightMult = () => isNight() ? NIGHT_MULT : 1;
+function nightSync() { // догнать диалог ночи: граница день→ночь могла пройти, пока игра была закрыта
+  if (!isNight() || flagOn("q_night")) return;
+  setFlag("q_night", true);
+  queueDlg("night");
+}
+function nightFall() {
+  dlog("SYS", "ночь наступила");
+  showToast("Ночная смена: добыча ×1,25, но Тьма больше не угасает…", 6000);
+  nightSync();
+}
+function dayBreak() {
+  dlog("SYS", "рассвет");
+  showToast("Рассвет. Цех выдохнул.", 4000);
+}
+let wasNight = isNight();
+const daynightEl = document.getElementById("daynight");
+every(0, () => { // граница день→ночь + индикатор времени суток
+  const night = isNight();
+  if (night !== wasNight) { wasNight = night; if (night) nightFall(); else dayBreak(); }
+  document.body.classList.toggle("night", night); // оверлей .nightfx включается классом (подхватывает и первый кадр после загрузки)
+  const t = (S.dayT || 0) % DAY_CYCLE, left = night ? DAY_CYCLE - t : DAY_CYCLE - NIGHT_LEN - t;
+  setText(daynightEl, (night ? "Ночь" : "День") + " · " + (night ? "рассвет" : "ночь") + " через " + fmtDur(Math.max(0, Math.ceil(left))));
+});
 function heartCost() { return Math.ceil(150 * Math.pow(2, S.heartFeeds || 0)); } // 150 → 300 → 600 → …
 function heartUI() {
   const p = document.getElementById("heartPanel");
@@ -45,7 +86,7 @@ function heartUI() {
   const parts = [];
   if (now < pulseUntil) parts.push("Пульс ×2 · " + fmtT((pulseUntil - now) / 1000));
   if (now < arhUntil) parts.push("Аритмия ×0,5 · " + fmtT((arhUntil - now) / 1000));
-  parts.push(S.dark >= 100 ? "Сердце бьётся слишком быстро…" : "Тьма: " + Math.round(S.dark || 0) + "%");
+  parts.push(S.dark >= 100 ? "Сердце бьётся слишком быстро…" : darkStage().name + " · Тьма: " + Math.round(S.dark || 0) + "%");
   setText(document.getElementById("heartInfo"), parts.join(" · "));
 }
 document.getElementById("heartBtn").onclick = feedHeart;
@@ -75,11 +116,24 @@ function awaken() { // Тьма 100%: сердце просыпается — д
   dlog("HOR", "СЕРДЦЕ ПРОСНУЛОСЬ: −" + fmt(loss) + " деталей, аритмия 60с");
   showToast("Сердце проснулось! −" + fmt(loss) + " деталей, производство −50% на минуту", 6000, "#a3202e");
 }
-every(10000, () => { // Тьма угасает, пока сердце не кормят
-  if (S.basement && !S.over && (S.dark || 0) > 0 && performance.now() > pulseUntil) {
+every(10000, () => { // Тьма: ночью растёт сама (+NIGHT_DARK), днём угасает (−HEART_DECAY), пока сердце не кормят
+  if (!S.basement || S.over || performance.now() <= pulseUntil) return;
+  if (isNight()) {
+    if ((S.dark || 0) >= 100) return;
+    S.dark = Math.min(100, S.dark + NIGHT_DARK);
+    dlog("HOR", "ночь: тьма +" + NIGHT_DARK + "% → " + Math.round(S.dark) + "% (" + darkStage().name + ")");
+    if (S.dark >= 100) awaken();
+  } else {
+    if (!(S.dark > 0)) return;
     S.dark = Math.max(0, S.dark - HEART_DECAY);
-    heartUI();
   }
+  const st = darkStage(); // «Бездна»: редкий стук в трубах вне событий
+  if (st.stuk && !hr && !DLG.active && Math.random() < .2) {
+    sting();
+    showToast("В трубах что-то глухо стучит…", 4000);
+    dlog("HOR", "стук в трубах (стадия «" + st.name + "»)");
+  }
+  heartUI();
 });
 every(1000, () => { // очередь отложенных диалогов (открытие подвала, первая подача)
   if (S.flags && S.flags.dlgQueue && !DLG.active && !hz && !hr && !bn && !S.over && document.visibilityState === "visible") {

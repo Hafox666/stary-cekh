@@ -74,6 +74,7 @@ every(0, () => { // каждый кадр игры; доход считаетс�
   }
   if (S.over || DLG.active) return;
   S.shift = (S.shift || 0) + dt; // время текущей смены (секунды) — по нему считается награда в рублях
+  S.dayT = (S.dayT || 0) + dt; // суточный цикл (0.0.18): ночь — последние NIGHT_LEN секунд; границу ловит basement.js
   if (hz && HAZARDS[hz.type].drain) S.gems *= 1 - HAZARDS[hz.type].drain * dt; // кровотечение забирает часть деталей
   if (S.q) { S.q.left -= dt; if (S.q.left <= 0) settle(); qUpdate(); }
   const a = perSec() * dt;

@@ -30,8 +30,8 @@ const mult = () => base().mult;
    «Сменный приказ» — общий множитель добыче, пока активен (как бафф ×3, но свой). */
 const handsMult = () => 1 + 0.1 * permLvl("hands");
 const skillMult = () => performance.now() < skillBoost.until ? skillBoost.mult : 1;
-const perClick = () => base().click * handsMult() * (hzMults() ? base().mult * (frenzy ? 2 : 1) : 1) * hzClick() * buffMult() * skillMult() * pulseMult() * arhMult();
-const perSec = () => base().auto * (hzMults() ? base().mult : 1) * hzAuto() * buffMult() * skillMult() * pulseMult() * arhMult();
+const perClick = () => base().click * handsMult() * (hzMults() ? base().mult * (frenzy ? 2 : 1) : 1) * hzClick() * buffMult() * skillMult() * pulseMult() * arhMult() * nightMult();
+const perSec = () => base().auto * (hzMults() ? base().mult : 1) * hzAuto() * buffMult() * skillMult() * pulseMult() * arhMult() * nightMult();
 
 /* Офлайн-добыча: пока игра закрыта или вкладка спит — до AWAY_CAP секунд, с эффективностью AWAY_EFF */
 /* КВОТА И ЖИЗНИ ЗАВОДА. Время квоты идёт только пока игра открыта и активна.
