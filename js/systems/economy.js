@@ -30,8 +30,8 @@ const mult = () => base().mult;
    «Сменный приказ» — общий множитель добыче, пока активен (как бафф ×3, но свой). */
 const handsMult = () => 1 + 0.1 * permLvl("hands");
 const skillMult = () => performance.now() < skillBoost.until ? skillBoost.mult : 1;
-const perClick = () => base().click * handsMult() * (hzMults() ? base().mult * (frenzy ? 2 : 1) : 1) * hzClick() * buffMult() * skillMult() * pulseMult() * arhMult() * nightMult();
-const perSec = () => base().auto * (hzMults() ? base().mult : 1) * hzAuto() * buffMult() * skillMult() * pulseMult() * arhMult() * nightMult();
+const perClick = () => base().click * handsMult() * (hzMults() ? base().mult * (frenzy ? 2 : 1) : 1) * hzClick() * buffMult() * skillMult() * pulseMult() * arhMult() * nightMult() * artifactMult();
+const perSec = () => base().auto * (hzMults() ? base().mult : 1) * hzAuto() * buffMult() * skillMult() * pulseMult() * arhMult() * nightMult() * artifactMult();
 
 /* Офлайн-добыча: пока игра закрыта или вкладка спит — до AWAY_CAP секунд, с эффективностью AWAY_EFF */
 /* КВОТА И ЖИЗНИ ЗАВОДА. Время квоты идёт только пока игра открыта и активна.
@@ -67,6 +67,11 @@ function settle() {
     dlog("QUOTA", "выплачено " + fmt(q.quota) + ", серия " + q.streak);
     note("Квота выплачена: −" + fmt(q.quota) + " деталей");
     if (q.streak === 3) note("Серия ×3! Владелец прислал стикер «Молодец». Стоимость стикера вычтена из фонда мотивации.", "#a16207");
+    if (q.streak === 3 && !flagOn("art_quota3")) { // артефакт 0.0.19: один цеховой за серию ×3
+      setFlag("art_quota3", true);
+      const left = ARTIFACTS.find(a => a.set === "valera" && !(S.art && S.art[a.id]));
+      if (left) grantArt(left.id);
+    }
   } else {
     q.lives--; q.streak = 0;
     dlog("QUOTA", "НЕ выплачено " + fmt(q.quota) + ", жизни: " + q.lives);

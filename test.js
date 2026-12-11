@@ -12,6 +12,7 @@
 // 10. тикер времени суток: индикатор и класс body.night;
 // 11. commitShift сбрасывает dayT (и shift), начисляет рубли;
 // 12. DIALOGS.night существует и говорит Петрович.
+// 13. артефакты 0.0.19: таблица, комплекты, дроп, продажа, покупатель.
 const fs = require("fs"), vm = require("vm"), path = require("path");
 const DIR = __dirname;
 
@@ -73,7 +74,7 @@ const sandbox = {
 };
 vm.createContext(sandbox);
 
-for (const f of ["js/data/faces.js", "js/systems/petrovich.js", "js/systems/basement.js", "js/systems/shifts.js", "js/systems/economy.js"])
+for (const f of ["js/data/faces.js", "js/systems/petrovich.js", "js/systems/basement.js", "js/systems/shifts.js", "js/systems/economy.js", "js/data/artifacts.js", "js/systems/artifacts.js"])
   vm.runInContext(fs.readFileSync(path.join(DIR, f), "utf8"), sandbox, { filename: f });
 
 const get = (expr) => vm.runInContext(expr, sandbox);
@@ -104,7 +105,7 @@ for (const id of talkIds) {
   const p = get(`PERSONAS[${JSON.stringify(t.name)}]`);
   ok(!!p, `${t.name}: PERSONAS есть`);
   ok(!!(p && get(`FACES[${JSON.stringify(p.face)}]`)), `${t.name}: портрет в FACES есть`);
-  ok(t.dlg.length === 3, `${t.name}: три темы разговоров`);
+  ok(t.dlg.length >= 3, `${t.name}: темы разговоров (${t.dlg.length})`);
   let allExist = true, startOk = true;
   for (const dlgId of t.dlg.concat(["talk_" + id + "_none"])) {
     const d = get(`DIALOGS[${JSON.stringify(dlgId)}]`);
@@ -292,6 +293,61 @@ const nightDlg = get("DIALOGS.night");
 ok(!!nightDlg && !!nightDlg.nodes[nightDlg.start], "DIALOGS.night существует, стартовый узел на месте");
 ok(nightDlg && nightDlg.nodes.n1.who === "Петрович", "говорит Петрович");
 ok(nightDlg && nightDlg.nodes.n1.choices.length === 2, "два варианта ответа");
+
+// ═══ 0.0.19: артефакты и Безымянный покупатель ═══
+console.log("\n[13] Артефакты: таблица, комплекты, дроп, продажа, покупатель");
+const arts = get("ARTIFACTS");
+ok(arts.length === 6, "шесть артефактов");
+ok(get(`ARTIFACTS.filter(a => a.set === "valera").length`) === 3 && get(`ARTIFACTS.filter(a => a.set === "gudok").length`) === 3, "два комплекта по три");
+ok(arts.every(a => a.price >= 30 && a.price <= 80), "цены в диапазоне 30–80 ₽");
+sandbox.drawArtshelf = () => {}; // UI-отрисовку полки не грузим
+// совместимость: в сейве до 0.0.19 полей нет — множители 1
+delete sandbox.S.art;
+ok(get("artifactMult()") === 1 && get("nightGrowthMult()") === 1, "без коллекции множители = 1 (сейв до 0.0.19)");
+sandbox.S.art = {}; sandbox.S.sold = 0; sandbox.S.rub = 0;
+// комплект «Счёт Валеры» → ×1.1, продаже любого из трёх бонус пропадает
+get(`["gear","scratch","chips"].forEach(grantArt)`);
+ok(get("artifactMult()") === 1.1, "полный «Счёт Валеры»: добыча ×1.1");
+sandbox.S.buyerAt = Date.now() - 5000; // покупатель стоит в капёрке
+get(`sellArtifact("chips")`);
+ok(get("artifactMult()") === 1, "продал часть комплекта — бонус пропал");
+ok(sandbox.S.rub === 60 && sandbox.S.sold === 1, "продажа: +60 ₽, тайный счёт sold = 1");
+// «Шестой гудок» → ночной рост Тьмы ×0.8
+get(`["pipe","valve","token"].forEach(grantArt)`);
+ok(get("nightGrowthMult()") === 0.8, "полный «Шестой гудок»: ночной рост ×0.8");
+// дроп: подвальные только на стадии «Бездна», ночью ×2, дубли не падают
+sandbox.S.art = {};
+sandbox.S.dayT = 500; // ночь
+sandbox.S.dark = 90;  // Бездна
+for (let i = 0; i < 500; i++) get(`maybeDropArtifact("подвал")`);
+const dropped = Object.keys(sandbox.S.art);
+ok(dropped.length > 0 && dropped.length <= 3, "на «Бездне» подвальные падают (за 500 попыток)");
+ok(dropped.every(id => get(`ARTIFACTS.find(a => a.id === ${JSON.stringify(id)}).set`) === "gudok"), "падают только «гудковские»");
+sandbox.S.art = {}; sandbox.S.dark = 10; // Тихо
+for (let i = 0; i < 300; i++) get(`maybeDropArtifact("подвал")`);
+ok(Object.keys(sandbox.S.art).length === 0, "ниже «Бездны» подвальные не падают (300 попыток)");
+get(`ARTIFACTS.forEach(a => S.art[a.id] = true)`); // полная коллекция
+let anyNew = false;
+for (let i = 0; i < 200; i++) if (get(`maybeDropArtifact("цех")`)) anyNew = true;
+ok(!anyNew, "полная коллекция: дропа нет (дубли исключены)");
+// покупатель: окно визита 60 с
+const now = Date.now();
+sandbox.S.buyerAt = now - 5000;
+ok(get(`buyerHere(${now - 4000})`) === true, "визит активен в первые 60 с");
+ok(get(`buyerHere(${now - 120000})`) === false, "после 60 с покупатель ушёл");
+sandbox.S.buyerAt = now + 60000;
+ok(get(`buyerHere(${now})`) === false, "до визита покупателя нет");
+sandbox.S.buyerAt = 0;
+ok(get("buyerHere()") === false, "без buyerAt покупателя нет");
+// продажа без покупателя запрещена
+get(`ARTIFACTS.forEach(a => delete S.art[a.id]); S.art["gear"] = true; S.rub = 0; S.sold = 0`);
+sandbox.S.buyerAt = now + 600000; // он ещё не пришёл
+get(`sellArtifact("gear")`);
+ok(sandbox.S.rub === 0 && sandbox.S.sold === 0 && sandbox.S.art.gear === true, "продать без покупателя нельзя");
+// диалоги 0.0.19
+ok(!!get("DIALOGS.talk_sem_4") && !!get("DIALOGS.talk_zhen_4"), "разговоры Семёныча и Жени добавлены");
+ok(get(`TALKS.sem.dlg.includes("talk_sem_4")`) && get(`TALKS.zhen.dlg.includes("talk_zhen_4")`), "включены в ротацию TALKS");
+ok(get(`DIALOGS.talk_zhen_4.nodes.n1.text`).includes("продал"), "Женя намекает на проданное (тайный счёт)");
 
 console.log(`\nИТОГ: ${pass} ok, ${fail} fail`);
 process.exit(fail ? 1 : 0);

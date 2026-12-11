@@ -84,10 +84,12 @@ function spawnHorror(type) {
 function clearHorror() {
   if (hr) dlog("HOR", "снято: " + hr.type);
   if (hr && hr.t) clearTimeout(hr.t);
+  const wasBsm = hr && HORRORS[hr.type].bsm; // подвальные находки — за подвальные хорроры
   hr = null; hrEl.hidden = true; darkEl.classList.remove("on");
   document.documentElement.style.touchAction = rooms.style.touchAction = "";
   if (!hz) hzBar.hidden = true;
   nextHrAt = performance.now() + horGap(); eventDone();
+  maybeDropArtifact(wasBsm ? "подвал" : "цех");
   render();
 }
 hrEl.addEventListener("click", () => {

@@ -59,6 +59,7 @@ function clearHaz() {
   hzGame.innerHTML = "";
   hz = null; hzEl.hidden = true; hzBar.hidden = true; hzFx.className = "hzfx";
   nextHazAt = performance.now() + rnd(EVT.hazard); eventDone();
+  maybeDropArtifact("цех");
   render();
 }
 /* ТРАВМЫ НА ПРОИЗВОДСТВЕ: kind — тип мини-игры (пусто = нажатия; wave — движущаяся цель; hold — удержание;

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Старый цех</title>
-<!-- Старый цех 0.0.18 — многофайловый проект. Структура: css/, js/ (data→core→systems→ui→visual), assets/, _source/.
+<!-- Старый цех 0.0.19 — многофайловый проект. Структура: css/, js/ (data→core→systems→ui→visual), assets/, _source/.
      Порядок подключения скриптов — по цепочке зависимостей загрузки (data → core → systems → ui → visual → main);
      отличия от шаблона и причины — в отчёте к рефакторингу и в заголовках файлов.
      js/core/selfcheck.js подключён последним — после main.js, чтобы сработать даже при обрыве загрузки (см. WORKFLOW.md п. 3). -->
@@ -143,7 +143,7 @@
   <p class="hint" style="margin-top:14px">← Мастерская · Автоматика →</p>
   </section>
   <section class="room" aria-label="Автоматика"><h2>Автоматика</h2><div class="list" id="listR"></div></section>
-  <section class="room" aria-label="Капёрка"><h2>Капёрка</h2><div class="kapt" id="kapt"></div><p class="hint" style="padding-bottom:12px">Здесь пьют чай и молчат о главном.</p></section>
+  <section class="room" aria-label="Капёрка"><h2>Капёрка</h2><div class="kapt" id="kapt"></div><div class="kapt" id="artshelf"></div><p class="hint" style="padding-bottom:12px">Здесь пьют чай и молчат о главном.</p></section>
   <section class="room" id="secB" aria-label="Подвал" hidden><h2>Подвал</h2>
   <div class="hpanel" id="heartPanel" hidden>
     <h3><svg class="hico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C6 16 2 12.5 2 8.5A4.5 4.5 0 0 1 6.5 4c1.9 0 3.6 1 4.5 2.6h2A5.2 5.2 0 0 1 17.5 4 4.5 4.5 0 0 1 22 8.5c0 4-4 7.5-10 12.5z" fill="#c0414f" stroke="#8a2433" stroke-width="1.4"/><circle cx="12" cy="10" r="3.2" fill="var(--surface)"/><circle cx="12" cy="10" r="1.4" fill="#c0414f"/></svg>Сердце завода</h3>
@@ -184,6 +184,7 @@
 <script src="js/data/config.js"></script>
 <script src="js/data/rooms.js"></script>
 <script src="js/data/faces.js"></script>
+<script src="js/data/artifacts.js"></script>
 <script src="js/data/save.js"></script>
 <script src="js/core/state.js"></script>
 <script src="js/core/events.js"></script>
@@ -196,6 +197,7 @@
 <script src="js/systems/shifts.js"></script>
 <script src="js/systems/basement.js"></script>
 <script src="js/systems/horror.js"></script>
+<script src="js/systems/artifacts.js"></script>
 <script src="js/systems/petrovich.js"></script>
 <script src="js/ui/interface.js"></script>
 <script src="js/ui/shop.js"></script>

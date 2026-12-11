@@ -120,8 +120,8 @@ every(10000, () => { // Тьма: ночью растёт сама (+NIGHT_DARK)
   if (!S.basement || S.over || performance.now() <= pulseUntil) return;
   if (isNight()) {
     if ((S.dark || 0) >= 100) return;
-    S.dark = Math.min(100, S.dark + NIGHT_DARK);
-    dlog("HOR", "ночь: тьма +" + NIGHT_DARK + "% → " + Math.round(S.dark) + "% (" + darkStage().name + ")");
+    S.dark = Math.min(100, S.dark + NIGHT_DARK * nightGrowthMult()); // «Шестой гудок»: рост ×0.8
+    dlog("HOR", "ночь: тьма +" + (NIGHT_DARK * nightGrowthMult()).toFixed(1) + "% → " + Math.round(S.dark) + "% (" + darkStage().name + ")");
     if (S.dark >= 100) awaken();
   } else {
     if (!(S.dark > 0)) return;

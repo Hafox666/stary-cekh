@@ -15,6 +15,12 @@ function sanitize() {
   if (!Number.isInteger(S.heartFeeds) || S.heartFeeds < 0) S.heartFeeds = 0;
   /* Ночная смена (0.0.18): позиция в суточном цикле (секунды); в старых сохранениях поля просто нет */
   if (!Number.isFinite(S.dayT) || S.dayT < 0) S.dayT = 0;
+  /* Артефакты (0.0.19): коллекция, тайный счёт проданных, метка визита покупателя;
+     чужие id из подделанного сейва выкидываем — комплект собирается только из ARTIFACTS */
+  if (!S.art || typeof S.art !== "object") S.art = {};
+  for (const k in S.art) if (!ARTIFACTS[k]) delete S.art[k];
+  if (!Number.isInteger(S.sold) || S.sold < 0) S.sold = 0;
+  if (!Number.isFinite(S.buyerAt) || S.buyerAt < 0) S.buyerAt = 0;
   /* Навыки за рубли (0.0.13): заряды и метка кулдауна; в старых сохранениях их просто нет */
   if (!S.skillCh || typeof S.skillCh !== "object") S.skillCh = {};
   for (const k in S.skillCh) if (!Number.isInteger(S.skillCh[k]) || S.skillCh[k] < 0) S.skillCh[k] = 0;
