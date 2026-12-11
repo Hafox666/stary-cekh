@@ -349,5 +349,22 @@ ok(!!get("DIALOGS.talk_sem_4") && !!get("DIALOGS.talk_zhen_4"), "разгово�
 ok(get(`TALKS.sem.dlg.includes("talk_sem_4")`) && get(`TALKS.zhen.dlg.includes("talk_zhen_4")`), "включены в ротацию TALKS");
 ok(get(`DIALOGS.talk_zhen_4.nodes.n1.text`).includes("продал"), "Женя намекает на проданное (тайный счёт)");
 
+// РЕГРЕССИЯ 0.0.19: sanitize() чистил S.art по ключам массива ARTIFACTS (ARTIFACTS["gear"] — всегда
+// undefined) и стирал ВСЮ коллекцию при загрузке. Фикс: some(a => a.id === k). Проверяем в отдельной
+// песочнице: state.js объявляет S через let и перекрыл бы глобал основной песочницы.
+console.log("  --- sanitize (отдельная песочница: state.js + data/artifacts.js)");
+const sandbox2 = { console, localStorage: { getItem: () => null, setItem() {} }, KEY: "crystal-clicker-v1", MAXN: 1e12 };
+vm.createContext(sandbox2);
+for (const f of ["js/data/artifacts.js", "js/core/state.js"])
+  vm.runInContext(fs.readFileSync(path.join(DIR, f), "utf8"), sandbox2, { filename: f });
+const get2 = expr => vm.runInContext(expr, sandbox2);
+get2(`S.art = { gear: true, pipe: true, fake_rogue: true }; S.sold = 5; S.buyerAt = 123; sanitize();`);
+ok(get2("JSON.stringify(S.art)") === JSON.stringify({ gear: true, pipe: true}),
+   "S.art: остаются только настоящие id (gear, pipe), fake_rogue выкинут");
+ok(get2("S.sold") === 5 && get2("S.buyerAt") === 123, "sold/buyerAt не тронуты");
+get2(`S.art = null; S.sold = -3; S.buyerAt = NaN; sanitize();`);
+ok(get2("JSON.stringify(S.art)") === "{}" && get2("S.sold") === 0 && get2("S.buyerAt") === 0,
+   "битый сейв: art = {}, sold = 0, buyerAt = 0 (как раньше)");
+
 console.log(`\nИТОГ: ${pass} ok, ${fail} fail`);
 process.exit(fail ? 1 : 0);

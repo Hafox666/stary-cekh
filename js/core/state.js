@@ -18,7 +18,7 @@ function sanitize() {
   /* Артефакты (0.0.19): коллекция, тайный счёт проданных, метка визита покупателя;
      чужие id из подделанного сейва выкидываем — комплект собирается только из ARTIFACTS */
   if (!S.art || typeof S.art !== "object") S.art = {};
-  for (const k in S.art) if (!ARTIFACTS[k]) delete S.art[k];
+  for (const k in S.art) if (!ARTIFACTS.some(a => a.id === k)) delete S.art[k];
   if (!Number.isInteger(S.sold) || S.sold < 0) S.sold = 0;
   if (!Number.isFinite(S.buyerAt) || S.buyerAt < 0) S.buyerAt = 0;
   /* Навыки за рубли (0.0.13): заряды и метка кулдауна; в старых сохранениях их просто нет */
