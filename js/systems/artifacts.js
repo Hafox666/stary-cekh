@@ -5,7 +5,7 @@
    (выдача в settle, флаг art_quota3, сброс флага — в startNewShift). Дубли не падают.
    Коллекция S.art и тайный счёт S.sold переживают смену (keep в commitShift). */
 
-const ART_DROP = 0.02, BUYER_STAY_MS = 60000; // шанс дропа; сколько покупатель стоит в капёрке
+const ART_DROP = 0.02, BUYER_STAY_MS = 60000; // шанс дропа; сколько покупатель стоит в каптёрке
 const hasArt = id => !!(S.art && S.art[id]);
 const setComplete = setId => ARTIFACTS.filter(a => a.set === setId).every(a => hasArt(a.id));
 /* Бонусы комплектов — быстрые множители ВНЕ кэша base() (как nightMult 0.0.18): меняются при продаже,
@@ -28,7 +28,7 @@ function maybeDropArtifact(source) { // source: "цех" | "подвал"; но�
   if (!pool.length || Math.random() >= ART_DROP * (isNight() ? 2 : 1)) return false;
   return grantArt(pool[Math.floor(Math.random() * pool.length)].id);
 }
-/* БЕЗЫМЯННЫЙ ПОКУПАТЕЛЬ: визит в капёрку раз в ~7 мин (случайно 5–10), стоит 60 с, уходит молча.
+/* БЕЗЫМЯННЫЙ ПОКУПАТЕЛЬ: визит в каптёрку раз в ~7 мин (случайно 5–10), стоит 60 с, уходит молча.
    Портрет — силуэт «???» из PERSONAS (faces.js). Молчит: единственные слова — записка BUYER_NOTE.
    «Продать» доступно всегда в визит — и во время хорроров, и во время диалогов (осознанно).
    Тайный счёт проданных — S.sold: нигде не показывается; один намёк — в talk_zhen_4. */
@@ -45,7 +45,7 @@ function sellArtifact(id) {
 }
 const shelfEl = document.getElementById("artshelf");
 let shelfHash = "";
-function drawArtshelf() { // полка находок в капёрке; карточки — по образцу .kcard (css/main.css, 0.0.17)
+function drawArtshelf() { // полка находок в каптёрке; карточки — по образцу .kcard (css/main.css, 0.0.17)
   if (!shelfEl) return;
   const owned = ARTIFACTS.filter(a => hasArt(a.id));
   const buyer = buyerHere();
@@ -70,7 +70,7 @@ function drawArtshelf() { // полка находок в капёрке; кар
     info.append(el("b", "", a.name), el("i", "", a.desc));
     const btn = el("button", "kbtn", "продать — " + a.price + " ₽");
     btn.disabled = !buyer;
-    if (!buyer) btn.title = "Безымянный покупатель приходит в капёрку раз в несколько минут";
+    if (!buyer) btn.title = "Безымянный покупатель приходит в каптёрку раз в несколько минут";
     btn.onclick = () => sellArtifact(a.id);
     card.append(info, btn);
     shelfEl.appendChild(card);

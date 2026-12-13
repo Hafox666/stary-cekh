@@ -1,5 +1,5 @@
 /* main.css — базовая тема, каркас, шапка, списки улучшений, квота, смена/навыки, Debug-стили,
-   портреты говорящих и панель капёрки (0.0.17) */
+   портреты говорящих и панель каптёрки (0.0.17) */
 
 
 :root{
@@ -63,7 +63,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","
 .dlgch{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .dlgch button{text-align:left;font:inherit;padding:10px 12px;border-radius:10px;border:2px solid var(--accent);background:var(--bg);color:var(--ink);cursor:pointer}
 .dlgnext{text-align:right;color:var(--muted);font-size:.8rem;margin-top:6px}
-/* КАПЁРКА (0.0.17): карточки обитателей с портретом в личной палитре и кнопкой «поговорить» */
+/* КАПТЁРКА (0.0.17): карточки обитателей с портретом в личной палитре и кнопкой «поговорить» */
 .kapt{display:flex;flex-direction:column;gap:10px;margin-bottom:10px}
 .kcard{display:flex;align-items:center;gap:12px;border:2px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--surface)}
 .kface{flex:none;width:56px;height:56px;border-radius:12px;border:2px solid var(--line);background:#12100e;overflow:hidden;display:block}

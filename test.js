@@ -1,4 +1,4 @@
-// Автотест 0.0.17+0.0.18 — капёрка/портреты + ночная смена и стадии Тьмы.
+// Автотест 0.0.17+0.0.18 — каптёрка/портреты + ночная смена и стадии Тьмы.
 // Загружает файлы в vm с заглушками DOM/игры и проверяет:
 //  1. у каждого говорящего в DIALOGS есть PERSONAS и портрет в FACES;
 //  2. TALKS целостны (диалоги существуют, палитры есть);
@@ -143,7 +143,7 @@ run("petr"); // попытка во время активного
 ok(dlgId() === dlgDuring && counter("petr") === cntDuring, "повторный startTalk во время диалога — игнор");
 get("endDialog()");
 
-// ---- 4. пороги присутствия в капёрке ----
+// ---- 4. пороги присутствия в каптёрке ----
 console.log("\n[4] drawKapt: состав карточек по прогрессу");
 const kapt = elems["kapt"];
 const setProgress = (total, streak) => { sandbox.S.total = total; sandbox.S.q.streak = streak; };
@@ -154,7 +154,7 @@ setProgress(0, 1);    ok(drawCount() === 2, "первая выплаченная
 setProgress(10000, 1); ok(drawCount() === 3, "10 000 суммарных → +Лёня (3)");
 setProgress(50000, 1); ok(drawCount() === 4, "50 000 суммарных → +Женя (4)");
 // 0.0.20: встреченное лицо остаётся в мете — после сброса прогресса Женя не исчезает
-setProgress(10000, 1); ok(drawCount() === 4, "сброс прогресса → Женя осталась (мета капёрки)");
+setProgress(10000, 1); ok(drawCount() === 4, "сброс прогресса → Женя осталась (мета каптёрки)");
 // палитра на карточке = акцент персоны
 const firstCard = kapt.children[0];
 ok(firstCard.style.borderColor && firstCard.children.length === 3, "карточка: рамка в цвете персоны + 3 элемента (фото/инфо/кнопка)");
@@ -311,7 +311,7 @@ sandbox.S.art = {}; sandbox.S.sold = 0; sandbox.S.rub = 0;
 // комплект «Счёт Валеры» → ×1.1, продаже любого из трёх бонус пропадает
 get(`["gear","scratch","chips"].forEach(grantArt)`);
 ok(get("artifactMult()") === 1.1, "полный «Счёт Валеры»: добыча ×1.1");
-sandbox.S.buyerAt = Date.now() - 5000; // покупатель стоит в капёрке
+sandbox.S.buyerAt = Date.now() - 5000; // покупатель стоит в каптёрке
 get(`sellArtifact("chips")`);
 ok(get("artifactMult()") === 1, "продал часть комплекта — бонус пропал");
 ok(sandbox.S.rub === 60 && sandbox.S.sold === 1, "продажа: +60 ₽, тайный счёт sold = 1");
@@ -411,11 +411,11 @@ ok(S2.gems === 0 && S2.total === 0 && JSON.stringify(S2.own) === "{}" && !S2.q, 
 ok(!S2.dark && !S2.heartFeeds && !S2.basement, "newRun: Тьма, кормления, подвал сброшены");
 ok(S2.rub === 0 && S2.sold === 0 && S2.wakes === 0 && !S2.shift && !S2.dayT, "newRun: рубли/sold/wakes/смена/сутки сброшены");
 ok(S2.perm.account === 1 && S2.art.gear === true, "newRun: владение навыками и коллекция остались");
-ok(S2.meta.ends[0] === true && S2.meta.kapt.zhen === true, "newRun: мета (тайны, лица капёрки) сохранилась");
+ok(S2.meta.ends[0] === true && S2.meta.kapt.zhen === true, "newRun: мета (тайны, лица каптёрки) сохранилась");
 ok(S2.flags.seen_welcome === true && S2.flags.q_night === true && !S2.flags.talk_petr && !S2.flags.dlgQueue && !S2.flags.art_quota3,
    "newRun: seen_*/q_* перенесены, talk_*/dlgQueue/art_quota3 сброшены");
 ok(S2.skillCh.account === 2, "newRun: заряды навыков пересчитаны по уровню (account: 2 заряда)");
-// лица капёрки после сброса: мета держит, синхронизация догоняет
+// лица каптёрки после сброса: мета держит, синхронизация догоняет
 ok(get("TALKS.zhen.when()") === true, "после newRun Женя на месте (meta.kapt.zhen)");
 ok(get("TALKS.sem.when()") === false, "Семёныч не виден — порог ещё не встречен в этом забеге");
 sandbox.S.total = 60000;
@@ -445,6 +445,18 @@ ok(get3("S.ended") === "gudok", "валидный ключ концовки — 
 get3(`S.ended = "rogue";`);
 vm.runInContext(fs.readFileSync(path.join(DIR, "js/systems/endings.js"), "utf8"), sandbox3, { filename: "js/systems/endings.js" });
 ok(get3("S.ended") === 0, "неизвестный ключ концовки роняется при загрузке endings.js");
+
+// ═══ 0.0.21: «Каптёрка» и ночные лампы ═══
+console.log("\n[15] Каптёрка: переименование и ночное свечение");
+const src = f => fs.readFileSync(path.join(DIR, f), "utf8");
+for (const f of ["index.html", "js/data/rooms.js", "js/systems/petrovich.js", "README.md", "WORKFLOW.md"])
+  ok(!/капёрк/i.test(src(f)), `${f}: «капёрк» не встречается`);
+const html21 = src("index.html");
+ok((html21.match(/class="lampglow/g) || []).length === 5, "index.html: ровно 5 кругов .lampglow");
+const css21 = src("css/effects.css");
+ok(css21.includes("body.night .lampglow") && css21.includes("@keyframes lampflick"), "effects.css: body.night для .lampglow + мерцание");
+const bgBFrag = html21.slice(html21.indexOf('id="bgB"'), html21.indexOf('id="bgD"'));
+ok(!bgBFrag.includes("lampglow"), "подвал (bgB): свечение отсутствует");
 
 console.log(`\nИТОГ: ${pass} ok, ${fail} fail`);
 process.exit(fail ? 1 : 0);

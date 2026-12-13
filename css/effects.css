@@ -19,6 +19,17 @@
 .nightfx{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity 1.2s;background:linear-gradient(180deg,rgba(10,14,34,.5),rgba(5,7,18,.68) 70%,rgba(3,4,12,.75))}
 body.night .nightfx{opacity:1}
 @media (prefers-reduced-motion: reduce){.nightfx{transition:none}}
+/* НОЧНОЕ СВЕЧЕНИЕ ЛАМП (0.0.21): круги .lampglow в SVG-фонах комнат (index.html, градиент lampG —
+   один раз в bgC, ссылки из всех SVG). Включаются существующим классом body.night (basement.js),
+   видимость фона по-прежнему даёт fade() — новый JS не нужен. Подвал (bgB) без ламп. */
+.lampglow{opacity:0;transition:opacity 1.2s}
+body.night .lampglow{opacity:1;animation:lampflick 3.8s ease-in-out infinite}
+.lampglow.d1{animation-delay:-1.3s}
+.lampglow.d2{animation-delay:-2.7s}
+.lampglow.d3{animation-delay:-0.6s}
+.lampglow.d4{animation-delay:-3.1s}
+@keyframes lampflick{0%,100%{opacity:1}50%{opacity:.88}}
+@media (prefers-reduced-motion: reduce){.lampglow{transition:none}body.night .lampglow{animation:none;opacity:1}}
 .hz.under{z-index:14}
 .bngame{position:fixed;inset:0;z-index:22;pointer-events:none;overflow:hidden}
 .bngame>*{pointer-events:auto}
