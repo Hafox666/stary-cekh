@@ -106,6 +106,7 @@ function qUpdate() {
   qEl.classList.toggle("warn", q.left < 60 && S.gems < q.quota);
 }
 function showOver() {
+  if (S.ended) { drawEnd(); return; } // 0.0.20: врата — титры концовки вместо «завод закрыт»
   document.getElementById("ovtext").textContent = "Завод закрыт за долги. Всего изготовлено деталей: " + fmt(S.total) + ".";
   overEl.hidden = false;
 }

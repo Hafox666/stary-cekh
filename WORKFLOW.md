@@ -3,8 +3,9 @@
 Файл для разработчика и для ИИ-ассистента. Цель: любая правка без полного
 разбора проекта. Обновляйте этот файл вместе с каждым патчем.
 
-Текущая версия: **0.0.19** (артефакты: шесть находок двумя комплектами с бонусами
-за полный набор + Безымянный покупатель в капёрке, молчащий и с запиской).
+Текущая версия: **0.0.20** (ворота подвала: пятое пробуждение Тьмы открывает финал
+забега — три концовки по тайному счёту продаж и мета-прогрессия, переживающая
+«Новый забег»: навыки, коллекция артефактов, лица капёрки, счётчик тайн).
 Запуск: двойной щелчок по `index.html`. Сборщики, ES-модули, зависимости — не использовать.
 
 ---
@@ -31,7 +32,7 @@
 ### JS — core (инфраструктура)
 | Файл | Содержимое |
 |---|---|
-| `js/core/state.js` | состояние `S`: создание, загрузка из localStorage, `sanitize()` (0.0.18 — `S.dayT`; 0.0.19 — `S.art`/`S.sold`/`S.buyerAt`) |
+| `js/core/state.js` | состояние `S`: создание, загрузка из localStorage, `sanitize()` (0.0.18 — `S.dayT`; 0.0.19 — `S.art`/`S.sold`/`S.buyerAt`; 0.0.20 — `S.wakes`, мета-блок `S.meta {runs, ends[3], kapt{}}`, `S.ended`) |
 | `js/core/events.js` | интервалы событий `EVT`, `rnd`, общая пауза `quietUntil` |
 | `js/core/game.js` | игровой цикл: `FPS_OPTIONS`, `GAME`, `gameFrame/every/stopEvery`, главный тик экономики (`every(0, ...)`) |
 | `js/core/selfcheck.js` | самопроверка загрузки (0.0.15, дополнена 0.0.17): список `SELF_NEED` (ключевые глобалы по слоям), `selfHas()`, экранное сообщение об ошибках. Подключён ПОСЛЕДНИМ — должен выполниться даже если `main.js` упал (см. п. 3) |
@@ -47,6 +48,7 @@
 | `js/systems/basement.js` | подвал: `BSM_AT`, `openBasement`, пульс/аритмия `pulseUntil/arhUntil`, тьма `S.dark`, стадии Тьмы `DARK_STAGES`/`darkStage()`, ночная смена `DAY_CYCLE`/`isNight`/`nightMult`/`nightFall` (0.0.18), `feedHeart`, очередь диалогов `queueDlg` |
 | `js/systems/horror.js` | `HORRORS`, скримеры, `spawnHorror/clearHorror`, `hrTog`, спрайты `HR_SVG/FACE_SVG/SHADOW_SVG` (живут здесь — файл дополняет их на загрузке). `clearHorror` зовёт дроп артефакта (0.0.19) |
 | `js/systems/artifacts.js` | артефакты 0.0.19: `artifactMult`/`nightGrowthMult` (бонусы комплектов, ВНЕ кэша), `maybeDropArtifact`/`grantArt`, `sellArtifact`, `buyerHere`, визиты покупателя, `drawArtshelf` (полка `#artshelf` в капёрке) |
+| `js/systems/endings.js` | ворота и концовки 0.0.19→0.0.20: `ENDINGS` (3 тайны), `endType` (по `S.sold`), `endRun`/`drawEnd` (титры `#ends`), `newRun` (новый забег, мета остаётся), `memoryToast`. Порог врат: `S.wakes ≥ 5` (считает `awaken` в basement.js) |
 | `js/systems/petrovich.js` | `DIALOGS`, движок диалогов (`startDialog/showNode/typed/endDialog`), приветствие, сюжетные триггеры `LORE_TRIGGERS` и сплетни `GOSSIP` (0.0.16), разговоры капёрки `TALKS`/`startTalk` и карточки `drawKapt` (0.0.17) |
 
 ### JS — visual (чистые данные и отрисовка)
@@ -69,7 +71,7 @@
 ### Точка входа
 | Файл | Содержимое |
 |---|---|
-| `js/main.js` | инициализация после загрузки всех файлов: одноразовые вызовы ЧЕРЕЗ `safeStep` (0.0.15), автосохранение, офлайн-начисление, флаг `window.__CEKH_INIT_OK`, `startGameLoop()`, `render()`, журнал правок [1]–[18] |
+| `js/main.js` | инициализация после загрузки всех файлов: одноразовые вызовы ЧЕРЕЗ `safeStep` (0.0.15), автосохранение, офлайн-начисление, флаг `window.__CEKH_INIT_OK`, `startGameLoop()`, `render()`, журнал правок [1]–[19] |
 
 ---
 
@@ -80,7 +82,7 @@ data/config.js → data/rooms.js → data/faces.js → data/artifacts.js (0.0.19
 → core/events.js → core/game.js → systems/economy.js → systems/upgrades.js
 → visual/hazardSprites.js → systems/hazards.js          ← исключение из шаблона, см. п.3
 → systems/bonuses.js → systems/shifts.js → systems/basement.js
-→ systems/horror.js → systems/artifacts.js (0.0.19) → systems/petrovich.js
+→ systems/horror.js → systems/artifacts.js (0.0.19) → systems/endings.js (0.0.20) → systems/petrovich.js
 → ui/interface.js → ui/shop.js → ui/popups.js → ui/navigation.js → ui/debug.js
 → visual/factory.js → visual/machines.js → visual/effects.js → main.js
 → core/selfcheck.js                                      ← всегда последним, см. п.3
@@ -106,6 +108,7 @@ data/config.js → data/rooms.js → data/faces.js → data/artifacts.js (0.0.19
 9. `core/selfcheck.js` — ПОСЛЕДНИМ, после `main.js`: его задача — выполниться ДАЖЕ если `main.js` (или любой другой файл) упал, и показать диагноз. Внутри только чтение глобалов, никаких зависимостей от состояния игры.
 10. `basement.js` (0.0.18) вызывает `sting()` из `horror.js` и `fmtDur` из `shifts.js` — только в рантайме (внутри тикеров), оба файла грузятся раньше или сразу после, к моменту первого тика всё на месте.
 11. `artifacts.js` (0.0.19): `data/artifacts.js` грузится в слое data ДО `core/state.js` — `sanitize()` читает `ARTIFACTS` при чистке `S.art`. `systems/artifacts.js` грузится после `horror.js`; его функции (`maybeDropArtifact`, `artifactMult`, `nightGrowthMult`, `grantArt`) вызываются из `hazards.js`/`horror.js`/`economy.js`/`basement.js`, которые грузятся РАНЬШЕ, — допустимо, вызовы только в рантайме (к моменту первого тика файл на месте). Портрет покупателя — `PERSONAS`/`FACES` из `faces.js` (раньше в слое data).
+12. `endings.js` (0.0.20) грузится после `artifacts.js`, до `petrovich.js`: `endRun`/`newRun` вызываются из `basement.js` (грузится раньше) и `main.js` — только рантайм. При загрузке читает `S` (проверка `S.ended`) — `state.js` в слое core раньше. `petrovich.js` читает `S.meta.kapt` — мета гарантируется `sanitize()`.
 
 ---
 
@@ -173,7 +176,12 @@ data/config.js → data/rooms.js → data/faces.js → data/artifacts.js (0.0.19
 «Неспокойно» → «Тревога» → «Бездна»), на «Бездне» периодически стучат трубы
 (тост + запись в логе); на 100 % — прежнее пробуждение; диалог Петровича «night»
 появляется перед первой ночью один раз; сейв от 0.0.17 загружается без потерь
-(`S.dayT` появляется через `sanitize()`).
+(`S.dayT` появляется через `sanitize()`). Кнопки ряда «ВРАТА» (Debug): «пробуждение +1» (= «тьма = 100»),
+«wakes = 4», «концовка: noname/valera/gudok» (ставит S.sold 0/3/5 и зовут endRun),
+«новый забег»; титры (#ends) появляются поверх игры, «Новый забег» пересоздаёт S:
+мета (навыки/арт/лица/тайны) на месте, цикл сброшен; повторная концовка той же
+тайны счётчик не растит; F5 на титрах возвращает титры; сейв от 0.0.19 грузится
+без потерь (мета и wakes — через `sanitize()`).
 
 Дополнительно для 0.0.19 (артефакты и Безымянный покупатель): снятие хоррора/
 опасности через Debug даёт находку с шансом 2% (ночью ×2 — Debug «время ×20»

@@ -288,11 +288,20 @@ every(1000, () => {
    (не слишком быстро). Разговор — обычный диалог talk_<npc>_<n>; ротация по счётчику в S.flags,
    после полного круга NPC выдаёт реплику «новостей нет» (talk_<npc>_none) и цикл начинается заново.
    Чистый лор: наград нет, баланс не тронут. */
+/* РАЗБЛОКИРОВКИ ЛИЦ КАПЁРКИ (0.0.20): пороги — константы здесь; факт встречи пишется в S.meta.kapt
+   (переживает newRun: после сброса прогресса персонажи не исчезают). TALKS.when читает ТОЛЬКО мету —
+   её заполняет синхронизация в начале drawKapt. */
+const KAPT_AT = {
+  sem:  () => !!(S.q && S.q.streak >= 1),
+  len:  () => S.total >= 10000,
+  zhen: () => S.total >= 50000
+};
+const kaptSeen = id => !!(S.meta && S.meta.kapt && S.meta.kapt[id]);
 const TALKS = {
   petr: {name: "Петрович", when: () => true, dlg: ["talk_petr_1", "talk_petr_2", "talk_petr_3"]},
-  sem:  {name: "Семёныч",  when: () => !!(S.q && S.q.streak >= 1), dlg: ["talk_sem_1", "talk_sem_2", "talk_sem_3", "talk_sem_4"]},
-  len:  {name: "Лёня",     when: () => S.total >= 10000, dlg: ["talk_len_1", "talk_len_2", "talk_len_3"]},
-  zhen: {name: "Женя",     when: () => S.total >= 50000, dlg: ["talk_zhen_1", "talk_zhen_2", "talk_zhen_3", "talk_zhen_4"]}
+  sem:  {name: "Семёныч",  when: () => kaptSeen("sem"), dlg: ["talk_sem_1", "talk_sem_2", "talk_sem_3", "talk_sem_4"]},
+  len:  {name: "Лёня",     when: () => kaptSeen("len"), dlg: ["talk_len_1", "talk_len_2", "talk_len_3"]},
+  zhen: {name: "Женя",     when: () => kaptSeen("zhen"), dlg: ["talk_zhen_1", "talk_zhen_2", "talk_zhen_3", "talk_zhen_4"]}
 };
 function startTalk(id) {
   const t = TALKS[id];
@@ -305,6 +314,8 @@ const kaptEl = document.getElementById("kapt");
 let kaptHash = "";
 function drawKapt() { // карточки присутствующих; пересборка только когда состав изменился
   if (!kaptEl) return;
+  for (const [id, cond] of Object.entries(KAPT_AT)) // встреченный порог → в мету (один раз)
+    if (!S.meta.kapt[id] && cond()) { S.meta.kapt[id] = true; save(); }
   const present = [];
   for (const [id, t] of Object.entries(TALKS)) if (t.when()) present.push(id);
   const hash = present.join(",");

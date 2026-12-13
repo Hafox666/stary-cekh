@@ -21,6 +21,14 @@ function sanitize() {
   for (const k in S.art) if (!ARTIFACTS.some(a => a.id === k)) delete S.art[k];
   if (!Number.isInteger(S.sold) || S.sold < 0) S.sold = 0;
   if (!Number.isFinite(S.buyerAt) || S.buyerAt < 0) S.buyerAt = 0;
+  /* Врата и концовки (0.0.20): счётчик пробуждений, мета-прогрессия, ключ концовки */
+  if (!Number.isInteger(S.wakes) || S.wakes < 0) S.wakes = 0;
+  if (!S.meta || typeof S.meta !== "object") S.meta = {};
+  if (!Number.isInteger(S.meta.runs) || S.meta.runs < 0) S.meta.runs = 0;
+  if (!Array.isArray(S.meta.ends) || S.meta.ends.length !== 3) S.meta.ends = [false, false, false];
+  S.meta.ends = S.meta.ends.map(e => !!e);
+  if (!S.meta.kapt || typeof S.meta.kapt !== "object") S.meta.kapt = {};
+  if (S.ended !== undefined && typeof S.ended !== "string") S.ended = 0; // ключ концовки: строка или сброс
   /* Навыки за рубли (0.0.13): заряды и метка кулдауна; в старых сохранениях их просто нет */
   if (!S.skillCh || typeof S.skillCh !== "object") S.skillCh = {};
   for (const k in S.skillCh) if (!Number.isInteger(S.skillCh[k]) || S.skillCh[k] < 0) S.skillCh[k] = 0;

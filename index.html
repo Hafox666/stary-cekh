@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Старый цех</title>
-<!-- Старый цех 0.0.19 — многофайловый проект. Структура: css/, js/ (data→core→systems→ui→visual), assets/, _source/.
+<!-- Старый цех 0.0.20 — многофайловый проект. Структура: css/, js/ (data→core→systems→ui→visual), assets/, _source/.
      Порядок подключения скриптов — по цепочке зависимостей загрузки (data → core → systems → ui → visual → main);
      отличия от шаблона и причины — в отчёте к рефакторингу и в заголовках файлов.
      js/core/selfcheck.js подключён последним — после main.js, чтобы сработать даже при обрыве загрузки (см. WORKFLOW.md п. 3). -->
@@ -167,6 +167,7 @@
 
 <div class="dlg" id="dlg" hidden><div class="dlgbox" id="dlgbox"><div class="dlgface" id="dlgface" hidden></div><div class="dlgwho" id="dlgwho"></div><div class="dlgtext" id="dlgtext"></div><div class="dlgch" id="dlgch"></div><div class="dlgnext" id="dlgnext" hidden></div></div></div>
 <div class="over" id="over" hidden><div class="ovbox"><h2>Завод закрыт</h2><p id="ovtext"></p><button id="ovbtn">Закончить смену</button></div></div>
+<div class="over" id="ends" hidden><div class="ovbox endbox"><h2 id="endtitle"></h2><div id="endtext"></div><p id="endcount"></p><button id="endbtn">Новый забег</button></div></div>
 <div class="over" id="shiftm" hidden><div class="ovbox shbox" id="shbox"></div></div>
 <div class="hzbar" id="toast" style="background:#2f6b3a;z-index:31" hidden></div>
 <div class="hzfx" id="hzfx"></div>
@@ -198,6 +199,7 @@
 <script src="js/systems/basement.js"></script>
 <script src="js/systems/horror.js"></script>
 <script src="js/systems/artifacts.js"></script>
+<script src="js/systems/endings.js"></script>
 <script src="js/systems/petrovich.js"></script>
 <script src="js/ui/interface.js"></script>
 <script src="js/ui/shop.js"></script>

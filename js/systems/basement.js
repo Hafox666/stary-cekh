@@ -67,6 +67,7 @@ function dayBreak() {
 let wasNight = isNight();
 const daynightEl = document.getElementById("daynight");
 every(0, () => { // граница день→ночь + индикатор времени суток
+  if (S.over) return; // на титрах (0.0.20) суточный индикатор заморожен
   const night = isNight();
   if (night !== wasNight) { wasNight = night; if (night) nightFall(); else dayBreak(); }
   document.body.classList.toggle("night", night); // оверлей .nightfx включается классом (подхватывает и первый кадр после загрузки)
@@ -113,8 +114,10 @@ function awaken() { // Тьма 100%: сердце просыпается — д
   S.dark = HEART_DARK;
   arhUntil = performance.now() + HEART_PULSE_MS;
   scare("face");
-  dlog("HOR", "СЕРДЦЕ ПРОСНУЛОСЬ: −" + fmt(loss) + " деталей, аритмия 60с");
+  S.wakes = (S.wakes || 0) + 1; // врата 0.0.20: пятое пробуждение открывает их
+  dlog("HOR", "СЕРДЦЕ ПРОСНУЛОСЬ (№" + S.wakes + "): −" + fmt(loss) + " деталей, аритмия 60с");
   showToast("Сердце проснулось! −" + fmt(loss) + " деталей, производство −50% на минуту", 6000, "#a3202e");
+  if (S.wakes >= 5) endRun(); // последняя строка: титры поверх эффектов пробуждения
 }
 every(10000, () => { // Тьма: ночью растёт сама (+NIGHT_DARK), днём угасает (−HEART_DECAY), пока сердце не кормят
   if (!S.basement || S.over || performance.now() <= pulseUntil) return;
