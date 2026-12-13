@@ -458,5 +458,26 @@ ok(css21.includes("body.night .lampglow") && css21.includes("@keyframes lampflic
 const bgBFrag = html21.slice(html21.indexOf('id="bgB"'), html21.indexOf('id="bgD"'));
 ok(!bgBFrag.includes("lampglow"), "подвал (bgB): свечение отсутствует");
 
+// ═══ 0.0.22: синтаксис всех JS ═══
+// Профилактика бага 0.0.20–0.0.21: «seen_*/q_*» в комментарии-журнале закрыла блоковый
+// комментарий раньше времени — main.js не выполнялся, а vm-песочницы test.js его не грузили.
+// Теперь КАЖДЫЙ .js компилируется (без выполнения) — ложное закрытие комментария = красный тест.
+console.log("\n[16] Синтаксис всех JS: компиляция каждого файла (без выполнения)");
+function walkJs(dir) {
+  const out = [];
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory() && e.name !== "node_modules" && e.name !== ".git") out.push(...walkJs(p));
+    else if (e.isFile() && e.name.endsWith(".js")) out.push(p);
+  }
+  return out;
+}
+const jsFiles = walkJs(DIR).filter(p => !p.endsWith("test.js")); // test.js — сам тест, его гоняет node
+for (const f of jsFiles) {
+  let good = true;
+  try { new vm.Script(fs.readFileSync(f, "utf8"), { filename: f }); } catch (e) { good = false; }
+  ok(good, path.relative(DIR, f) + ": синтаксис чист");
+}
+
 console.log(`\nИТОГ: ${pass} ok, ${fail} fail`);
 process.exit(fail ? 1 : 0);
