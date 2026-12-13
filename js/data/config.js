@@ -34,7 +34,7 @@ function fmt(n) {
 }
 const fmtD = n => n < 10000 ? (Math.round(n * 10) / 10).toLocaleString("ru-RU") : fmt(n);
 function setText(el, t) { if (el.textContent !== t) el.textContent = t; }
-const GAME_VERSION = "0.0.22"; // версия игры: фикс синтаксиса main.js + проверка синтаксиса всех js
+const GAME_VERSION = "0.0.23"; // версия игры: фикс кнопки «стереть всё» — sanitize после сброса
 const RUB_PER_10MIN = 100;
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
 

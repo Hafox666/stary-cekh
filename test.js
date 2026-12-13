@@ -445,6 +445,12 @@ ok(get3("S.ended") === "gudok", "валидный ключ концовки — 
 get3(`S.ended = "rogue";`);
 vm.runInContext(fs.readFileSync(path.join(DIR, "js/systems/endings.js"), "utf8"), sandbox3, { filename: "js/systems/endings.js" });
 ok(get3("S.ended") === 0, "неизвестный ключ концовки роняется при загрузке endings.js");
+// РЕГРЕССИЯ 0.0.23: кнопка Debug «начать заново — стереть всё» заменяла S на голый объект
+// без меты — падала пересборка карточек каптёрки (S.meta.kapt) и замирал игровой цикл.
+// Фикс: sanitize() сразу после замены состояния. Голый объект + sanitize = мета и поля на месте.
+get3("S = {gems: 100, total: 50, own: {}}; sanitize();");
+ok(get3("!!S.meta && S.meta.ends.length === 3 && S.wakes === 0 && !!S.art && !!S.skillCh"),
+   "голый объект + sanitize(): мета (ends[3]), wakes, art, заряды — на месте");
 
 // ═══ 0.0.21: «Каптёрка» и ночные лампы ═══
 console.log("\n[15] Каптёрка: переименование и ночное свечение");
