@@ -16,6 +16,20 @@
   включаются существующим классом `body.night`, мерцают (reduced-motion — ровное свечение);
   подвал без изменений, нового JS нет. Автотест test.js — секция [15], 129 ok / 0 fail.
 
+## 0.0.27 — 2026-12-15
+
+- **Разделение крупных файлов** (без изменения поведения, публичных имён, баланса и текстов):
+  - `js/systems/petrovich.js` (42 КБ) → **`js/data/dialogs.js`** (все `DIALOGS` и `GOSSIP`,
+    чистые данные) + движок на месте (`startDialog/showNode/endDialog`, триггеры `LORE_TRIGGERS`,
+    `TALKS`/`KAPT_AT`, `drawKapt`, сплетни).
+  - `js/systems/upgrades.js` (29 КБ) → **`js/data/upgrades.js`** (`UPS`, `ICONS`, таблицы
+    `WORKSHOP`/`AUTOMATION` со сборкой, `TIERS`, `MULT`) + логика на месте (кнопки списков,
+    `isLocked`, `clampOwn`).
+- Порядок загрузки: data-файлы — в слое data, до `save.js`; load-time потребители соблюдены
+  (`debug.js` читает `Object.keys(DIALOGS)` и `UPS.forEach` при загрузке, `shop.js` — `ICONS`)
+  — data грузится раньше ui. `selfcheck.js` по-прежнему последним; проверяемые глобалы те же.
+- test.js: новые data-файлы в списке vm стоят строго до потребителей. Автотест — 163 ok / 0 fail.
+
 ## 0.0.26 — 2026-12-14
 
 - **Лицензия:** файл `LICENSE` — MIT (© 2026 Hafox) для исходного кода; отдельной

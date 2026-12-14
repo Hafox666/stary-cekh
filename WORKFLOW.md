@@ -3,8 +3,9 @@
 Файл для разработчика и для ИИ-ассистента. Цель: любая правка без полного
 разбора проекта. Обновляйте этот файл вместе с каждым патчем.
 
-Текущая версия: **0.0.26** (лицензия: код — MIT, графика и тексты — все права защищены;
-см. LICENSE. GAME_VERSION в js/data/config.js — единственный источник истины, страж — [17]).
+Текущая версия: **0.0.27** (разделение данных и логики: DIALOGS/GOSSIP → js/data/dialogs.js,
+UPS/ICONS/TIERS/MULT → js/data/upgrades.js; публичные имена и поведение не изменились.
+GAME_VERSION — единственный источник истины, страж — [17] в test.js).
 Запуск: двойной щелчок по `index.html`. Сборщики, ES-модули, зависимости — не использовать.
 
 ---
@@ -26,6 +27,8 @@
 | `js/data/rooms.js` | палитры, таблица `ROOMS`, цветовые утилиты `hex/mix` |
 | `js/data/faces.js` | `PERSONAS` (личная палитра каждого говорящего: `face/accent/note`) и `FACES` (портреты как строки SVG в стиле фонов игры; 0.0.17). Вставляются через `innerHTML` в `.dlgface` и `.kface` |
 | `js/data/artifacts.js` | `ARTIFACTS` (6 находок: id, name, set `valera`/`gudok`, price 30–80, desc), `ART_SETS` (бонус полного комплекта: `mult` к добыче / `growth` ночного роста Тьмы), `BUYER_NOTE` (0.0.19) |
+| `js/data/upgrades.js` | улучшения (0.0.27, данные): `UPS`, `ICONS`, таблицы `WORKSHOP`/`AUTOMATION` со сборкой, `TIERS`, `MULT` |
+| `js/data/dialogs.js` | все диалоги и сплетни (0.0.27, данные): `DIALOGS` (intro, welcome, сюжет 0.0.16, подвал, night 0.0.18, talk_* 0.0.17/0.0.19), `GOSSIP`. debug.js читает `Object.keys(DIALOGS)` при загрузке — data раньше ui |
 | `js/data/save.js` | ключ `crystal-clicker-v1`, `MAXN`, функция `save()`. Чтение localStorage — в `core/state.js` (рядом с созданием `S`) |
 
 ### JS — core (инфраструктура)
@@ -40,7 +43,7 @@
 | Файл | Содержимое |
 |---|---|
 | `js/systems/economy.js` | цены `cost`, кэш `base()`, `perClick/perSec`, квота `Q`/`qStart`/`settle`/`qUpdate`, офлайн-доход `AWAY_*`/`grantAway`, квитанции «владельца» `OWNER_NOTES` (0.0.16) |
-| `js/systems/upgrades.js` | `UPS`, таблицы `WORKSHOP/AUTOMATION`, `ICONS`, ступени `TIERS`, кнопки списков, `clampOwn` |
+| `js/systems/upgrades.js` | логика улучшений (0.0.27): кнопки списков, `isLocked`, `clampOwn`; данные — в `js/data/upgrades.js` |
 | `js/systems/hazards.js` | `HAZARDS`, состояние `hz`, спавн/очистка, мини-игры `MINI`, тикер `every(1000)` |
 | `js/systems/bonuses.js` | `BONUSES`, бафф `buff`, иммунитет `immuneUntil`, `bonusDue/spawnBonus`, тикер `every(500)`, спрайт `HAT_SVG` |
 | `js/systems/shifts.js` | смены: `PERMS`, `permLvl`, кулдауны `skillCd`, `useSkill`, `shiftReward`, `commitShift/startNewShift` |
@@ -48,7 +51,7 @@
 | `js/systems/horror.js` | `HORRORS`, скримеры, `spawnHorror/clearHorror`, `hrTog`, спрайты `HR_SVG/FACE_SVG/SHADOW_SVG` (живут здесь — файл дополняет их на загрузке). `clearHorror` зовёт дроп артефакта (0.0.19) |
 | `js/systems/artifacts.js` | артефакты 0.0.19: `artifactMult`/`nightGrowthMult` (бонусы комплектов, ВНЕ кэша), `maybeDropArtifact`/`grantArt`, `sellArtifact`, `buyerHere`, визиты покупателя, `drawArtshelf` (полка `#artshelf` в каптёрке) |
 | `js/systems/endings.js` | ворота и концовки 0.0.19→0.0.20: `ENDINGS` (3 тайны), `endType` (по `S.sold`), `endRun`/`drawEnd` (титры `#ends`), `newRun` (новый забег, мета остаётся), `memoryToast`. Порог врат: `S.wakes ≥ 5` (считает `awaken` в basement.js) |
-| `js/systems/petrovich.js` | `DIALOGS`, движок диалогов (`startDialog/showNode/typed/endDialog`), приветствие, сюжетные триггеры `LORE_TRIGGERS` и сплетни `GOSSIP` (0.0.16), разговоры каптёрки `TALKS`/`startTalk` и карточки `drawKapt` (0.0.17) |
+| `js/systems/petrovich.js` | движок диалогов (0.0.27): `startDialog/showNode/typed/endDialog`, приветствие, сюжетные триггеры `LORE_TRIGGERS`, разблокировки `KAPT_AT`, разговоры `TALKS`/`startTalk`, карточки `drawKapt`, тикер сплетен. Данные — в `js/data/dialogs.js` |
 
 ### JS — visual (чистые данные и отрисовка)
 | Файл | Содержимое |
@@ -70,14 +73,15 @@
 ### Точка входа
 | Файл | Содержимое |
 |---|---|
-| `js/main.js` | инициализация после загрузки всех файлов: одноразовые вызовы ЧЕРЕЗ `safeStep` (0.0.15), автосохранение, офлайн-начисление, флаг `window.__CEKH_INIT_OK`, `startGameLoop()`, `render()`, журнал правок [1]–[19] |
+| `js/main.js` | инициализация после загрузки всех файлов: одноразовые вызовы ЧЕРЕЗ `safeStep` (0.0.15), автосохранение, офлайн-начисление, флаг `window.__CEKH_INIT_OK`, `startGameLoop()`, `render()`, журнал правок [1]–[26] |
 
 ---
 
 ## 2. Порядок подключения скриптов (index.html)
 
 ```
-data/config.js → data/rooms.js → data/faces.js → data/artifacts.js (0.0.19) → data/save.js → core/state.js
+data/config.js → data/rooms.js → data/faces.js → data/artifacts.js (0.0.19) → data/upgrades.js (0.0.27)
+→ data/dialogs.js (0.0.27) → data/save.js → core/state.js
 → core/events.js → core/game.js → systems/economy.js → systems/upgrades.js
 → visual/hazardSprites.js → systems/hazards.js          ← исключение из шаблона, см. п.3
 → systems/bonuses.js → systems/shifts.js → systems/basement.js

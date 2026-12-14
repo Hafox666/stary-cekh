@@ -76,7 +76,9 @@ const sandbox = {
 };
 vm.createContext(sandbox);
 
-for (const f of ["js/data/faces.js", "js/systems/petrovich.js", "js/systems/basement.js", "js/systems/shifts.js", "js/systems/economy.js", "js/data/artifacts.js", "js/systems/artifacts.js", "js/systems/endings.js"])
+for (const f of ["js/data/faces.js", "js/data/artifacts.js", "js/data/upgrades.js", "js/data/dialogs.js", // data — строго до потребителей
+                 "js/systems/petrovich.js", "js/systems/basement.js", "js/systems/shifts.js", "js/systems/economy.js",
+                 "js/systems/artifacts.js", "js/systems/endings.js"])
   vm.runInContext(fs.readFileSync(path.join(DIR, f), "utf8"), sandbox, { filename: f });
 
 const get = (expr) => vm.runInContext(expr, sandbox);
@@ -213,13 +215,15 @@ ok(cycleOk, `isNight/nightMult: ${cycleCases.map(c => c[0] + "→" + (c[1] ? "н
 
 // ---- 8. nightMult в perClick/perSec ----
 console.log("\n[8] Добыча: nightMult в perClick/perSec");
-sandbox.UPS = [{ id: "t", click: 4, auto: 3 }];
-sandbox.S.own = { t: 1 };
+// UPS — настоящий const из js/data/upgrades.js (0.0.27); финальные значения pick/drone задают
+// таблицы WORKSHOP/AUTOMATION (0.86 за клик / 0.92 в секунду). Сравнение с погрешностью.
+sandbox.S.own = { pick: 1, drone: 1 };
 get("invalidateCache()");
+const near = (a, b) => Math.abs(a - b) < 1e-9;
 sandbox.S.dayT = 100; // день
-ok(get("perClick()") === 5 && get("perSec()") === 3, "день: perClick 5, perSec 3 (без ночного множителя)");
+ok(near(get("perClick()"), 1.86) && near(get("perSec()"), 0.92), "день: perClick 1.86, perSec 0.92 (без ночного множителя)");
 sandbox.S.dayT = 500; // ночь
-ok(get("perClick()") === 6.25 && get("perSec()") === 3.75, "ночь: perClick ×1.25 (6.25), perSec ×1.25 (3.75)");
+ok(near(get("perClick()"), 1.86 * 1.25) && near(get("perSec()"), 0.92 * 1.25), "ночь: perClick ×1.25, perSec ×1.25");
 
 // ---- 9. тик Тьмы: рост/затухание/пробуждение/пульс ----
 console.log("\n[9] Тик Тьмы (every 10 с): рост ночью, затухание днём, кап 100, пульс");
