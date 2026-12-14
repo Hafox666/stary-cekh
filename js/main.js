@@ -23,6 +23,11 @@ safeStep("лимит FPS", "setFps(S.fps)"); // лимит FPS из сохран
 /* ═══════════════════════════════════════════════════════════════
    ЖУРНАЛ ПРАВОК (что и зачем менялось в этой версии)
    ═══════════════════════════════════════════════════════════════
+   [24] PACKAGE.JSON И CI (0.0.25): package.json (name stary-cekh, private, test =
+        node test.js) — npm test без установки зависимостей. GitHub Actions
+        (.github/workflows/test.yml): на push и pull_request в main — checkout,
+        setup-node LTS, npm test. Игра без сборки, поведение не тронуто. Защита
+        ветки (require status check) включается вручную в настройках репозитория.
    [23] СИНХРОНИЗАЦИЯ ВЕРСИЙ (0.0.24): README и WORKFLOW.md отставали (0.0.17 и 0.0.20
         при живой 0.0.23). GAME_VERSION в config.js — единственный источник истины;
         test.js, секция [17], читает его регуляркой и требует ту же версию в README,

@@ -16,6 +16,16 @@
   включаются существующим классом `body.night`, мерцают (reduced-motion — ровное свечение);
   подвал без изменений, нового JS нет. Автотест test.js — секция [15], 129 ok / 0 fail.
 
+## 0.0.25 — 2026-12-14
+
+- **package.json:** `name: stary-cekh`, `private: true`, `scripts.test = "node test.js"` —
+  сборки и зависимостей по-прежнему нет, `npm test` работает из коробки.
+- **GitHub Actions** (`.github/workflows/test.yml`): прогон `npm test` на каждый `push`
+  и `pull_request` в `main` (checkout → setup-node LTS → npm test). Первый коммит этапа
+  сам себя проверяет: прогон CI на нём — зелёный.
+- Защита ветки main (require status check) включается вручную в настройках репозитория.
+- Игра не затронута. Автотест test.js — 163 ok / 0 fail.
+
 ## 0.0.24 — 2026-12-14
 
 - **Синхронизация версий:** README («0.0.17») и WORKFLOW.md («0.0.20») отставали от
