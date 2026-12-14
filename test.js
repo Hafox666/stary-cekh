@@ -485,5 +485,15 @@ for (const f of jsFiles) {
   ok(good, path.relative(DIR, f) + ": синтаксис чист");
 }
 
+// ═══ 0.0.24: страж версий ═══
+// GAME_VERSION (js/data/config.js) — единственный источник истины. Секция читает его регуляркой
+// и требует ту же версию в README, WORKFLOW.md и шапке index.html: забыл обновить документ при
+// бампе — тест красный (было: README 0.0.17, WORKFLOW 0.0.20 при живой игре 0.0.23).
+console.log("\n[17] Версии синхронизированы: GAME_VERSION — источник истины");
+const ver = (src("js/data/config.js").match(/GAME_VERSION = "([0-9.]+)"/) || [])[1];
+ok(!!ver, "GAME_VERSION прочитан из js/data/config.js: " + ver);
+for (const f of ["README.md", "WORKFLOW.md", "index.html"])
+  ok(src(f).includes(ver), `${f} содержит версию ${ver}`);
+
 console.log(`\nИТОГ: ${pass} ok, ${fail} fail`);
 process.exit(fail ? 1 : 0);
