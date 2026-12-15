@@ -17,3 +17,14 @@ jobs:
         with:
           node-version: lts/*
       - run: npm test
+  browser:
+    # Браузерный smoke (Playwright). Независим от job test: у него свои зависимости.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22 # фиксированная версия для воспроизводимости
+      - run: npm ci # @playwright/test из package-lock.json
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser

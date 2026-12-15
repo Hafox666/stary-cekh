@@ -1,0 +1,4 @@
+# зависимости и артефакты тестов
+node_modules/
+test-results/
+playwright-report/

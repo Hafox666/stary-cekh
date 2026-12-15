@@ -16,6 +16,23 @@
   включаются существующим классом `body.night`, мерцают (reduced-motion — ровное свечение);
   подвал без изменений, нового JS нет. Автотест test.js — секция [15], 129 ok / 0 fail.
 
+## 0.0.29 — 2026-12-16
+
+- **Браузерный smoke-тест на Playwright** (тест-инфраструктура; игровой код не тронут):
+  `tests/playwright.config.js` (внутри `tests/` — секция [16] Node-тестов каталог не обходит,
+  счёт остаётся 165 ok) и `tests/browser/smoke.spec.js`. Основной режим — `file://`
+  (заявленный способ запуска двойным кликом); запасной — `tests/browser/serve.js`
+  (только встроенные модули Node) через `webServer` конфига.
+- **Сценарий:** инициализация (`__CEKH_INIT_OK`), приветственный диалог кликами (без вызова
+  игровых функций), 10 кликов по шестерне, переходы по точкам, покупка улучшения через UI,
+  ключ `crystal-clicker-v1` в localStorage, перезагрузка с сохранением прогресса, сброс
+  через Debug, мобильный viewport 320×568 без горизонтального overflow; ноль ошибок
+  console/pageerror. Оба теста зелёные на file://.
+- **Зависимости:** единственная devDependency `@playwright/test` (package-lock.json
+  коммитим); игра остаётся без единой зависимости. `package.json`: script `test:browser`.
+  CI: независимый job `browser` (node 22, `npm ci`, `npx playwright install --with-deps
+  chromium`), job `test` прежний. `.gitignore` — артефакты Playwright и node_modules.
+
 ## 0.0.28 — 2026-12-15
 
 - **test.js разделён на модульные секции** (точка входа прежняя — `node test.js`, npm test и CI
