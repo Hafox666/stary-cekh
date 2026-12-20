@@ -9,9 +9,10 @@ const ART_DROP = 0.02, BUYER_STAY_MS = 60000; // шанс дропа; сколь
 const hasArt = id => !!(S.art && S.art[id]);
 const setComplete = setId => ARTIFACTS.filter(a => a.set === setId).every(a => hasArt(a.id));
 /* Бонусы комплектов — быстрые множители ВНЕ кэша base() (как nightMult 0.0.18): меняются при продаже,
-   поэтому читаются свежими при каждом вызове. */
-const artifactMult = () => setComplete("valera") ? ART_SETS.valera.mult : 1;
-const nightGrowthMult = () => setComplete("gudok") ? ART_SETS.gudok.growth : 1;
+   поэтому читаются свежими при каждом вызове. С 0.0.39 — дата-дривен по ART_SETS: произведения по
+   только ЗАВЕРШЁННЫМ комплектам (старые сеты дают те же 1,1 / 0,8 / 1; два growth-сета → ×0,8·0,9). */
+const artifactMult = () => { let m = 1; for (const id of Object.keys(ART_SETS)) { const s = ART_SETS[id]; if (s.mult && setComplete(id)) m *= s.mult; } return m; };
+const nightGrowthMult = () => { let m = 1; for (const id of Object.keys(ART_SETS)) { const s = ART_SETS[id]; if (s.growth && setComplete(id)) m *= s.growth; } return m; };
 function grantArt(id) { // находка в коллекцию; false, если такой уже есть
   const a = ARTIFACTS.find(x => x.id === id);
   if (!a || hasArt(id)) return false;
@@ -24,7 +25,7 @@ function grantArt(id) { // находка в коллекцию; false, если
 function maybeDropArtifact(source) { // source: "цех" | "подвал"; ночью шанс ×2
   if (S.over) return false;
   if (source === "подвал" && !darkStage().stuk) return false; // подвальные — только на «Бездне»
-  const pool = ARTIFACTS.filter(a => !hasArt(a.id) && (source === "подвал" ? a.set === "gudok" : a.set === "valera"));
+  const pool = ARTIFACTS.filter(a => !hasArt(a.id) && (a.drop || (a.set === "gudok" ? "подвал" : "цех")) === source);
   if (!pool.length || Math.random() >= ART_DROP * (isNight() ? 2 : 1)) return false;
   return grantArt(pool[Math.floor(Math.random() * pool.length)].id);
 }

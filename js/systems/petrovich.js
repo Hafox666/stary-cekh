@@ -90,7 +90,16 @@ const LORE_TRIGGERS = [
   {flag: "q_owner",  dlg: "owner",  when: () => (S.q && S.q.streak >= 3) || S.total >= 4000},
   {flag: "q_valera", dlg: "valera", when: () => S.total >= 3000},
   {flag: "q_zina",   dlg: "zina",   when: () => S.total >= 6000},
-  {flag: "q_gudok",  dlg: "gudok",  when: () => S.total >= 12000}
+  {flag: "q_gudok",  dlg: "gudok",  when: () => S.total >= 12000},
+  /* Главы-цепочки и находимые записки (0.0.39): новые сигналы — смены, Тьма ≥50/≥75, S.sold ≥ 3 и новые пороги S.total */
+  {flag: "q_shift1",  dlg: "shift_one",   when: () => (S.shifts || 0) >= 1},
+  {flag: "q_shift3",  dlg: "shift_three", when: () => (S.shifts || 0) >= 3},
+  {flag: "q_dark50",  dlg: "dark_half",   when: () => (S.dark || 0) >= 50},
+  {flag: "q_dark75",  dlg: "dark_deep",   when: () => (S.dark || 0) >= 75},
+  {flag: "q_sold3",   dlg: "buyer_third", when: () => (S.sold || 0) >= 3},
+  {flag: "q_note1",   dlg: "note_valera", when: () => S.total >= 25000},
+  {flag: "q_note2",   dlg: "note_horn",   when: () => S.total >= 60000},
+  {flag: "q_note3",   dlg: "note_buyer",  when: () => S.total >= 150000}
 ];
 every(1000, () => {
   if (S.over || DLG.active || hz || hr || document.visibilityState !== "visible") return;

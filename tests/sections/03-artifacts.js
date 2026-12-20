@@ -7,7 +7,7 @@ module.exports = function run(H) {
 
   console.log("\n[13] Артефакты: таблица, комплекты, дроп, продажа, покупатель");
   const arts = get("ARTIFACTS");
-  ok(arts.length === 6, "шесть артефактов");
+  ok(arts.length === 9, "девять артефактов");
   ok(get(`ARTIFACTS.filter(a => a.set === "valera").length`) === 3 && get(`ARTIFACTS.filter(a => a.set === "gudok").length`) === 3, "два комплекта по три");
   ok(arts.every(a => a.price >= 30 && a.price <= 80), "цены в диапазоне 30–80 ₽");
   sandbox.drawArtshelf = () => {}; // UI-отрисовку полки не грузим
@@ -25,6 +25,11 @@ module.exports = function run(H) {
   // «Шестой гудок» → ночной рост Тьмы ×0.8
   get(`["pipe","valve","token"].forEach(grantArt)`);
   ok(get("nightGrowthMult()") === 0.8, "полный «Шестой гудок»: ночной рост ×0.8");
+  // сет «Смена Семёныча» (0.0.39): бонус только за полный набор — ночной рост ×0.9
+  get(`S.art = {}; ["whistle","gatekey"].forEach(grantArt)`);
+  ok(get("nightGrowthMult()") === 1, "неполный сет «Смена Семёныча» (2 из 3): бонуса нет (×1)");
+  get(`grantArt("shiftlog")`);
+  ok(get("nightGrowthMult()") === 0.9, "полный сет «Смена Семёныча» (3 из 3): ночной рост ×0.9");
   // дроп: подвальные только на стадии «Бездна», ночью ×2, дубли не падают
   sandbox.S.art = {};
   sandbox.S.dayT = 500; // ночь

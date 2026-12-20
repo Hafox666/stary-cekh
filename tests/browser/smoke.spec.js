@@ -160,7 +160,11 @@ test("смена: завершение смены сохраняет мету, 0
     await page.getByRole("button", { name: "+1M", exact: true }).click();
     await page.locator("#dbgbtn").click(); // выход из Debug — снимает паузу Debug (иначе тикер drawKapt стоит)
     await page.waitForFunction(() => S.meta && S.meta.kapt && S.meta.kapt.len === true && S.meta.kapt.zhen === true, null, { timeout: 10000 });
-    for (let i = 0; i < 6; i++) { await passDialog(page); await page.waitForTimeout(1200); } // закрываем кликами сюжетные диалоги, пришедшие по прогрессу
+    for (let i = 0; i < 40; i++) { // закрываем кликами очередь сюжетных диалогов, пока она не опустеет на полных 1,5 с (0.0.39: триггеров стало больше)
+      await passDialog(page);
+      await page.waitForTimeout(1500);
+      if (!(await page.locator("#dlg").isVisible())) break;
+    }
 
     // открываем окно завершения смены и подтверждаем кнопками интерфейса
     await page.locator("#endshift").click({ timeout: 10000 });
