@@ -56,7 +56,7 @@ function newRun() { // «Новый забег»: цикл сброшен, ме�
   const keepFlags = {}; // seen_* и q_* (сюжет уже слышали) — остаются; talk_*, dlgQueue, art_quota3 — сбрасываются
   for (const k in (S.flags || {})) if (/^(seen_|q_)/.test(k)) keepFlags[k] = S.flags[k];
   const keep = {meta: S.meta, perm: S.perm || {}, art: S.art || {}, hOff: S.hOff, fps: S.fps, flags: keepFlags,
-                buyerAt: 0, skillCd: {}}; // buyerAt 0 — покупатель придёт в новом забеге скоро
+                buyerAt: 0, skillCd: {}, playT: S.playT || 0}; // buyerAt 0 — покупатель придёт в новом забеге скоро; playT — общее время игры переживает newRun (0.0.35)
   S = Object.assign({gems: 0, total: 0, own: {}, shopOpen: false, over: false, ended: 0,
                      rub: 0, sold: 0, wakes: 0, shift: 0, dayT: 0, dark: 0, heartFeeds: 0}, keep);
   skillCd = {}; skillBoost.until = 0; // владение навыками осталось — силы свежие

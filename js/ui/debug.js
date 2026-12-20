@@ -21,6 +21,7 @@ const DBG = {speed: 1, frenzy: false};
       "время ×" + DBG.speed,
       "версия: " + GAME_VERSION,
       "смена: " + fmtDur(S.shift || 0) + " (награда " + shiftReward(S.shift || 0) + " ₽) | рубли: " + (S.rub || 0),
+      "игра: " + Math.floor((S.playT || 0) / 3600) + "ч " + Math.floor(((S.playT || 0) % 3600) / 60) + "м",
       "навыки: " + PERMS.filter(p => !p.debug).map(p => p.id + " " + permLvl(p.id) + (p.charges ? " (" + (S.skillCh[p.id] || 0) + " зар.)" : "")).join(" | ") + " || кулдаун " + PERMS.filter(p => p.kind === "act" && !p.charges).map(p => p.id + " " + Math.max(0, Math.ceil(((skillCd[p.id] || 0) - performance.now()) / 1000)) + "с").join(" ") + " | приказ " + (performance.now() < skillBoost.until ? "×" + skillBoost.mult.toFixed(1) + " " + Math.ceil((skillBoost.until - performance.now()) / 1000) + "с" : "—"),
       "FPS: цель " + GAME.fps + " | факт " + GAME.measured + " | игра: " + (GAME.paused ? "ПАУЗА" : "идёт"),
       "бонус: " + (bn ? bn.type : "нет") + " | бафф ×" + buffMult() + " | иммунитет: " + (performance.now() < immuneUntil ? "да" : "нет"),

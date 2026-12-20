@@ -44,7 +44,7 @@ module.exports = function run(H) {
        "схема 0 → загружена, сырое в backup, primary перезаписан конвертом схемы 1");
   }
 
-  // 3. save() пишет конверт {schema, gameVersion, state} — все 28 полей выживают roundtrip
+  // 3. save() пишет конверт {schema, gameVersion, state} — все 29 полей выживают roundtrip
   {
     const s = makeStore();
     const { ev } = bootSave(s);
@@ -53,7 +53,7 @@ module.exports = function run(H) {
       wakes: 2, shift: 77, shifts: 3, dayT: 15, dark: 30, heartFeeds: 2, flags: {q_night: true},
       perm: {hands: 2}, art: {gear: true}, buyerAt: 1700000000000, meta: {runs: 2, ends: [true, false, true], kapt: {sem: true}},
       skillCh: {account: 3}, skillCd: {order: 1700000999000}, hOff: true, basement: true,
-      q: {quota: 500, left: 240, lives: 2, t0: 100, streak: 1}, t: 1700000000000, fps: 60, lastReward: 75, lastShift: 450
+      q: {quota: 500, left: 240, lives: 2, t0: 100, streak: 1}, t: 1700000000000, fps: 60, lastReward: 75, lastShift: 450, playT: 123.5
     };
     ev(`Object.assign(S, ${JSON.stringify(fill)}); save();`);
     const env = JSON.parse(s.getItem("crystal-clicker-v1"));
@@ -62,8 +62,8 @@ module.exports = function run(H) {
     const keys = Object.keys(fill);
     const sameInSave = keys.every(k => JSON.stringify(env.state[k]) === JSON.stringify(fill[k]) || k === "t" || k === "fps");
     const sameInReload = keys.every(k => JSON.stringify(again("S." + k)) === JSON.stringify(env.state[k]));
-    ok(env.schema === 1 && env.gameVersion === "0.0.30-test" && keys.length === 28 && sameInSave && sameInReload,
-       "save() → конверт схемы 1; все 28 полей белого списка выживают roundtrip");
+    ok(env.schema === 1 && env.gameVersion === "0.0.30-test" && keys.length === 29 && sameInSave && sameInReload,
+       "save() → конверт схемы 1; все 29 полей белого списка выживают roundtrip");
   }
 
   // 4. битый JSON в primary + валидный backup → восстановлено из backup, SAVE_NOTICE выставлен
@@ -106,5 +106,17 @@ module.exports = function run(H) {
     const { ev } = bootSave(s);
     ok(ev(`S.gems === 888 && SAVE_NOTICE === "Сохранение создано более новой версией игры"`),
        "schema: 2 → SAVE_NOTICE о новой версии, загрузка из backup");
+  }
+
+  // 9. наигранное время playT (0.0.35): существующее сохраняется, отсутствующее → дефолт 0 через sanitize()
+  {
+    const s = makeStore({"crystal-clicker-v1": JSON.stringify({schema: 1, gameVersion: "0.0.35", state: {gems: 5, total: 10, own: {}, playT: 123.5}})});
+    const { ev } = bootSave(s);
+    ok(ev("S.playT === 123.5"), "playT: сейв с playT 123.5 → загружено 123.5");
+  }
+  {
+    const s = makeStore({"crystal-clicker-v1": JSON.stringify({schema: 1, gameVersion: "0.0.34", state: {gems: 5, total: 10, own: {}}})});
+    const { ev } = bootSave(s);
+    ok(ev("S.playT === 0"), "playT: сейв без playT → дефолт 0 (sanitize)");
   }
 };

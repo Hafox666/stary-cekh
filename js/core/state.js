@@ -3,14 +3,14 @@
 /* ЗАГРУЗКА СЕЙВА СО СХЕМОЙ (0.0.30). Схема 1: {schema:1, gameVersion, state:{...}} (save.js).
    Объект без поля schema — схема 0 (старый плоский формат игроков): сырой raw — в резерв,
    S загружается из него и сразу перезаписывается конвертом схемы 1 (save()).
-   Слияние — строго по белому списку полей (28 шт.), ключи __proto__/constructor/prototype
+   Слияние — строго по белому списку полей (29 шт.), ключи __proto__/constructor/prototype
    игнорируются. Повреждение: сырой primary — в резерв, восстановление из прежнего резерва
    (либо свежее S), сообщение — в глобале SAVE_NOTICE (не поле S). */
 let S = {gems:0, total:0, own:{}};
 let SAVE_NOTICE = null;
 const S_FIELDS = ["gems", "total", "own", "shopOpen", "over", "ended", "rub", "sold", "wakes", "shift", "shifts",
   "dayT", "dark", "heartFeeds", "flags", "perm", "art", "buyerAt", "meta", "skillCh", "skillCd", "hOff",
-  "basement", "q", "t", "fps", "lastReward", "lastShift"];
+  "basement", "q", "t", "fps", "lastReward", "lastShift", "playT"];
 function mergeSaveState(src) { // плоское S по белому списку + чистые дефолты
   const out = {gems: 0, total: 0, own: {}};
   if (src && typeof src === "object" && !Array.isArray(src))
@@ -68,6 +68,8 @@ let migrateSave = false;
   if (!Number.isInteger(S.heartFeeds) || S.heartFeeds < 0) S.heartFeeds = 0;
   /* Ночная смена (0.0.18): позиция в суточном цикле (секунды); в старых сохранениях поля просто нет */
   if (!Number.isFinite(S.dayT) || S.dayT < 0) S.dayT = 0;
+  /* Наигранное время (0.0.35): у сейвов до 0.0.35 поля нет → начинаем считать с дефолта 0 */
+  if (!Number.isFinite(S.playT) || S.playT < 0) S.playT = 0;
   /* Артефакты (0.0.19): коллекция, тайный счёт проданных, метка визита покупателя;
      чужие id из подделанного сейва выкидываем — комплект собирается только из ARTIFACTS */
   if (!S.art || typeof S.art !== "object") S.art = {};
