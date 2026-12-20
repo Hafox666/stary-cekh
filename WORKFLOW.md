@@ -3,9 +3,9 @@
 Файл для разработчика и для ИИ-ассистента. Цель: любая правка без полного
 разбора проекта. Обновляйте этот файл вместе с каждым патчем.
 
-Текущая версия: **0.0.29** (браузерный smoke на Playwright: tests/playwright.config.js +
-tests/browser/smoke.spec.js, основной режим file://; единственная devDependency
-@playwright/test. GAME_VERSION — источник истины, страж — [17]).
+Текущая версия: **0.0.30** (схема сохранения 1: конверт schema/gameVersion/state, rolling backup,
+миграция схемы 0, белый список полей и восстановление из резерва с тостом SAVE_NOTICE.
+GAME_VERSION — источник истины, страж — [17]).
 Запуск: двойной щелчок по `index.html`. Сборщики, ES-модули, зависимости — не использовать.
 
 ---
@@ -29,12 +29,12 @@ tests/browser/smoke.spec.js, основной режим file://; единств
 | `js/data/artifacts.js` | `ARTIFACTS` (6 находок: id, name, set `valera`/`gudok`, price 30–80, desc), `ART_SETS` (бонус полного комплекта: `mult` к добыче / `growth` ночного роста Тьмы), `BUYER_NOTE` (0.0.19) |
 | `js/data/upgrades.js` | улучшения (0.0.27, данные): `UPS`, `ICONS`, таблицы `WORKSHOP`/`AUTOMATION` со сборкой, `TIERS`, `MULT` |
 | `js/data/dialogs.js` | все диалоги и сплетни (0.0.27, данные): `DIALOGS` (intro, welcome, сюжет 0.0.16, подвал, night 0.0.18, talk_* 0.0.17/0.0.19), `GOSSIP`. debug.js читает `Object.keys(DIALOGS)` при загрузке — data раньше ui |
-| `js/data/save.js` | ключ `crystal-clicker-v1`, `MAXN`, функция `save()`. Чтение localStorage — в `core/state.js` (рядом с созданием `S`) |
+| `js/data/save.js` | ключ `crystal-clicker-v1` (`KEY`), резерв `crystal-clicker-v1-backup` (`BACKUP_KEY`), `SAVE_SCHEMA = 1`, `MAXN`, функция `save()` (rolling backup + конверт схемы 1, 0.0.30). Чтение — в `core/state.js` |
 
 ### JS — core (инфраструктура)
 | Файл | Содержимое |
 |---|---|
-| `js/core/state.js` | состояние `S`: создание, загрузка из localStorage, `sanitize()` (0.0.18 — `S.dayT`; 0.0.19 — `S.art`/`S.sold`/`S.buyerAt`; 0.0.20 — `S.wakes`, мета-блок `S.meta {runs, ends[3], kapt{}}`, `S.ended`) |
+| `js/core/state.js` | состояние `S`: загрузка по схеме (0 → миграция, 1 → конверт, белый список 28 полей), восстановление из резерва при повреждении, глобал `SAVE_NOTICE`, `sanitize()` |
 | `js/core/events.js` | интервалы событий `EVT`, `rnd`, общая пауза `quietUntil` |
 | `js/core/game.js` | игровой цикл: `FPS_OPTIONS`, `GAME`, `gameFrame/every/stopEvery`, главный тик экономики (`every(0, ...)`) |
 | `js/core/selfcheck.js` | самопроверка загрузки (0.0.15, дополнена 0.0.17): список `SELF_NEED` (ключевые глобалы по слоям), `selfHas()`, экранное сообщение об ошибках. Подключён ПОСЛЕДНИМ — должен выполниться даже если `main.js` упал (см. п. 3) |
@@ -75,10 +75,10 @@ tests/browser/smoke.spec.js, основной режим file://; единств
 |---|---|
 | `test.js` | оркестратор автотестов (0.0.28): require `tests/helpers.js` + секций `tests/sections/01–05` в исходном порядке, печать «ИТОГ», `process.exit(fail ? 1 : 0)` — контракт CI. Команду запуска не менять: `node test.js` |
 | `tests/helpers.js` | общий модуль тестов (0.0.28): счётчики/`ok()`, заглушки DOM, основная песочница `sandbox` с загрузкой игровых файлов (тот же порядок, что в index.html), `get()/src()/walkJs()` (walkJs не заходит в `tests/`) |
-| `tests/sections/*.js` | секции тестов, каждая экспортирует `run(H)` (0.0.28): `01-kapt` [1]–[5], `02-night` [6]–[12], `03-artifacts` [13] + sandbox2, `04-endings` [14] + sandbox3, `05-project` [15]–[17]. Новые проверки — в существующие секции по теме; нумерацию [N] не сдвигать |
+| `tests/sections/*.js` | секции тестов, каждая экспортирует `run(H)` (0.0.28): `01-kapt` [1]–[5], `02-night` [6]–[12], `03-artifacts` [13] + sandbox2, `04-endings` [14] + sandbox3, `05-project` [15]–[17], `06-save` [18] (схема сохранения, 0.0.30). Новые проверки — в существующие секции по теме; нумерацию [N] не сдвигать |
 | `tests/playwright.config.js` | конфиг браузерного smoke (0.0.29): testDir `tests/browser`, file:// — основной режим; webServer (serve.js) — запасной, закомментирован. Внутри tests/ — [16] не подхватывает |
 | `tests/browser/` | `smoke.spec.js` — сценарий smoke (2 теста: полный прогон 390×844 и мобильный 320×568); `serve.js` — запасной статический сервер (встроенные модули Node). Запуск: `npm run test:browser` |
-| `js/main.js` | инициализация после загрузки всех файлов: одноразовые вызовы ЧЕРЕЗ `safeStep` (0.0.15), автосохранение, офлайн-начисление, флаг `window.__CEKH_INIT_OK`, `startGameLoop()`, `render()`, журнал правок [1]–[28] |
+| `js/main.js` | инициализация после загрузки всех файлов: одноразовые вызовы ЧЕРЕЗ `safeStep` (0.0.15), автосохранение, офлайн-начисление, флаг `window.__CEKH_INIT_OK`, `startGameLoop()`, `render()`, журнал правок [1]–[29] |
 
 ### Точка входа
 

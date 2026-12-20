@@ -63,9 +63,9 @@ module.exports = function run(H) {
   // undefined) и стирал ВСЮ коллекцию при загрузке. Фикс: some(a => a.id === k). Проверяем в отдельной
   // песочнице: state.js объявляет S через let и перекрыл бы глобал основной песочницы.
   console.log("  --- sanitize (отдельная песочница: state.js + data/artifacts.js)");
-  const sandbox2 = { console, localStorage: { getItem: () => null, setItem() {} }, KEY: "crystal-clicker-v1", MAXN: 1e12 };
+  const sandbox2 = { console, localStorage: { getItem: () => null, setItem() {} }, KEY: "crystal-clicker-v1", MAXN: 1e12, GAME_VERSION: "test" };
   vm.createContext(sandbox2);
-  for (const f of ["js/data/artifacts.js", "js/core/state.js"])
+  for (const f of ["js/data/artifacts.js", "js/data/save.js", "js/core/state.js"])
     vm.runInContext(fs.readFileSync(path.join(DIR, f), "utf8"), sandbox2, { filename: f });
   const get2 = expr => vm.runInContext(expr, sandbox2);
   get2(`S.art = { gear: true, pipe: true, fake_rogue: true }; S.sold = 5; S.buyerAt = 123; sanitize();`);

@@ -6,7 +6,7 @@
 // [13] артефакты (+регрессия sanitize 0.0.19) · [14] ворота и концовки (+sanitize меты, 0.0.23) ·
 // [15]–[17] инварианты проекта (каптёрка/лампы, синтаксис всех js, страж версий).
 const H = require("./tests/helpers");
-for (const name of ["01-kapt", "02-night", "03-artifacts", "04-endings", "05-project"])
+for (const name of ["01-kapt", "02-night", "03-artifacts", "04-endings", "05-project", "06-save"])
   require("./tests/sections/" + name)(H);
 console.log(`\nИТОГ: ${H.pass} ok, ${H.fail} fail`);
 process.exit(H.fail ? 1 : 0);

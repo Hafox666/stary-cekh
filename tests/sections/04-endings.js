@@ -61,12 +61,12 @@ module.exports = function run(H) {
 
   // sanitize меты и wakes — отдельная песочница (state.js нельзя грузить в основную)
   console.log("  --- sanitize меты (отдельная песочница: artifacts → state → endings)");
-  const sandbox3 = { console, localStorage: { getItem: () => null, setItem() {} }, KEY: "crystal-clicker-v1", MAXN: 1e12,
+  const sandbox3 = { console, localStorage: { getItem: () => null, setItem() {} }, KEY: "crystal-clicker-v1", MAXN: 1e12, GAME_VERSION: "test",
     every() {}, dlog() {}, save() {}, showToast() {}, note() {}, render() {}, setText() {},
     el() { return { textContent: "", appendChild() {} }; },
     document: { getElementById() { return { textContent: "", hidden: false, onclick: null, appendChild() {} }; } } };
   vm.createContext(sandbox3);
-  for (const f of ["js/data/artifacts.js", "js/core/state.js"])
+  for (const f of ["js/data/artifacts.js", "js/data/save.js", "js/core/state.js"])
     vm.runInContext(fs.readFileSync(path.join(DIR, f), "utf8"), sandbox3, { filename: f });
   const get3 = expr => vm.runInContext(expr, sandbox3);
   ok(get3("S.wakes") === 0 && get3("JSON.stringify(S.meta.ends)") === "[false,false,false]" && get3("S.meta.runs") === 0,

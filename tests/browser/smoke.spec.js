@@ -121,3 +121,27 @@ test("smoke: мобильный viewport 320×568 — нет горизонта�
     await ctx.close();
   }
 });
+
+test("smoke: миграция сейва схемы 0 (0.0.30) — старый плоский сейв", async ({ browser }) => {
+  const { ctx, page, errors } = await fresh(browser, { width: 390, height: 844 });
+  try {
+    await ctx.addInitScript(() => {
+      localStorage.setItem("crystal-clicker-v1", JSON.stringify({gems: 7, total: 20, own: {}}));
+    });
+    await page.goto(GAME);
+    await page.waitForFunction(() => window.__CEKH_INIT_OK === true, null, { timeout: 10000 });
+    await expect(page.locator("#score")).toHaveText("7"); // 7 деталей на месте
+    const backupRaw = await page.evaluate(() => localStorage.getItem("crystal-clicker-v1-backup"));
+    const primary = await page.evaluate(() => JSON.parse(localStorage.getItem("crystal-clicker-v1")));
+    expect(backupRaw).toContain('"gems":7'); // сырой сейв в резерве
+    expect(primary.schema).toBe(1);         // primary переписан схемой 1
+    await passDialog(page); // приветствие может всплыть (total 20 < 50) — проходим кликами
+    const s0 = num(await page.locator("#score").textContent());
+    await page.locator("#gem").click(); // игра жива: клик увеличивает счёт
+    expect(num(await page.locator("#score").textContent())).toBeGreaterThan(s0);
+    expect(errors).toEqual([]);
+    console.log("\nSMOKE шаги (миграция схемы 0):\n  - старый сейв gems:7 загружен (счёт 7)\n  - сырой сейв в backup-ключе, primary — схема 1\n  - после клика счёт вырос, 0 ошибок");
+  } finally {
+    await ctx.close();
+  }
+});

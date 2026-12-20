@@ -1,9 +1,62 @@
 /* state.js — игровое состояние S: создание, загрузка из localStorage, sanitize() */
 
+/* ЗАГРУЗКА СЕЙВА СО СХЕМОЙ (0.0.30). Схема 1: {schema:1, gameVersion, state:{...}} (save.js).
+   Объект без поля schema — схема 0 (старый плоский формат игроков): сырой raw — в резерв,
+   S загружается из него и сразу перезаписывается конвертом схемы 1 (save()).
+   Слияние — строго по белому списку полей (29 шт.), ключи __proto__/constructor/prototype
+   игнорируются. Повреждение: сырой primary — в резерв, восстановление из прежнего резерва
+   (либо свежее S), сообщение — в глобале SAVE_NOTICE (не поле S). */
 let S = {gems:0, total:0, own:{}};
-try { const r = localStorage.getItem(KEY); if (r) S = Object.assign(S, JSON.parse(r)); } catch (e) {}
-/* Защита от повреждённого сохранения и переполнения чисел */
-function sanitize() {
+let SAVE_NOTICE = null;
+const S_FIELDS = ["gems", "total", "own", "shopOpen", "over", "ended", "rub", "sold", "wakes", "shift", "shifts",
+  "dayT", "dark", "heartFeeds", "flags", "perm", "art", "buyerAt", "meta", "skillCh", "skillCd", "hOff",
+  "basement", "q", "t", "fps", "lastReward", "lastShift"];
+function mergeSaveState(src) { // плоское S по белому списку + чистые дефолты
+  const out = {gems: 0, total: 0, own: {}};
+  if (src && typeof src === "object" && !Array.isArray(src))
+    for (const k of S_FIELDS) if (k !== "__proto__" && k !== "constructor" && k !== "prototype" && Object.prototype.hasOwnProperty.call(src, k)) out[k] = src[k];
+  return out;
+}
+function parseSaveRaw(raw) { // → {empty} | {schema, state} | {bad, future} — проверка формата, без побочных эффектов
+  if (raw == null) return {empty: true};
+  let p;
+  try { p = JSON.parse(raw); } catch (e) { return {bad: true}; }
+  if (!p || typeof p !== "object" || Array.isArray(p)) return {bad: true};
+  if (p.schema === undefined) return {schema: 0, state: p}; // схема 0 — плоский сейв
+  if (p.schema === SAVE_SCHEMA) {
+    return (p.state && typeof p.state === "object" && !Array.isArray(p.state)) ? {schema: SAVE_SCHEMA, state: p.state} : {bad: true};
+  }
+  return p.schema > SAVE_SCHEMA ? {bad: true, future: true} : {bad: true};
+}
+let migrateSave = false;
+(() => {
+  let raw = null;
+  try { raw = localStorage.getItem(KEY); } catch (e) {}
+  if (raw == null) return; // свежая игра — без сообщений
+  const first = parseSaveRaw(raw);
+  if (!first.bad) {
+    S = mergeSaveState(first.state);
+    if (first.schema === 0) { // схема 0 → миграция: сырой raw в резерв (до перезаписи primary), потом save() в схему 1
+      try { localStorage.setItem(BACKUP_KEY, raw); } catch (e) {}
+      migrateSave = true;
+    }
+    return;
+  }
+  // primary повреждён: читаем прежний резерв ДО того, как положить туда сырой primary
+  let oldBackupRaw = null;
+  try {
+    oldBackupRaw = localStorage.getItem(BACKUP_KEY);
+    if (oldBackupRaw == null || oldBackupRaw !== raw) localStorage.setItem(BACKUP_KEY, raw);
+  } catch (e) {}
+  const fromB = parseSaveRaw(oldBackupRaw); // прежний резерв мог быть схемы 0 или схемы 1 — оба допустимы
+  const goodB = !fromB.bad && !fromB.empty;
+  S = goodB ? mergeSaveState(fromB.state) : {gems: 0, total: 0, own: {}};
+  SAVE_NOTICE = first.future
+    ? "Сохранение создано более новой версией игры"
+    : goodB ? "Сохранение повреждено — восстановлена резервная копия" : "Сохранение повреждено — начат новый забег";
+})();
+
+/* Защита от повреждённого сохранения и переполнения чисел */function sanitize() {
   const ok = v => Number.isFinite(v) && v >= 0;
   S.gems = ok(S.gems) ? Math.min(S.gems, MAXN) : 0;
   S.total = ok(S.total) ? Math.min(S.total, MAXN) : 0;
@@ -49,3 +102,4 @@ function sanitize() {
   }
 }
 sanitize();
+if (migrateSave) save(); // схема 0 → перезапись primary конвертом схемы 1 (save() копирует в резерв — там уже сырой legacy)
