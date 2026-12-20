@@ -45,7 +45,75 @@ const DBG = {speed: 1, frenzy: false};
   const fr = act("режим ×2: выкл", b => { DBG.frenzy = !DBG.frenzy; frenzy = DBG.frenzy; b.textContent = "режим ×2: " + (DBG.frenzy ? "вкл" : "выкл"); b.classList.toggle("on", DBG.frenzy); });
   row("ВРЕМЯ И СОБЫТИЯ", [spd, fr, act("отсутствие 1 ч", () => grantAway(3600)), act("отсутствие 12 ч", () => grantAway(43200)), act("события скоро", () => { quietUntil = 0; nextHazAt = nextHrAt = performance.now() + 2000; })]);
   row("БОНУСЫ", Object.keys(BONUSES).map(k => act(k, () => { clearBonus(); spawnBonus(k); })).concat([act("снять", clearBonus), act("бафф ×3 20с", () => { buff = {mult: GOLD_MULT, until: performance.now() + GOLD_MS}; }), act("иммунитет 2 мин", () => { immuneUntil = performance.now() + CREW_MS; }), act("бонус скоро", () => { quietUntil = 0; nextBonusAt = performance.now() + 2000; })]));
-  row("ДИАЛОГИ", Object.keys(DIALOGS).map(k => act("диалог: " + k, () => startDialog(k))).concat(act("сбросить флаги", () => { S.flags = {}; })));
+  /* Отладчик диалогов (0.0.40): выбор говорящего (who стартового узла) → диалог → узел; превью узлов;
+     правка только поля text в памяти сессии (в сейв/localStorage не пишется) и кнопка «Вызвать».
+     Старых кнопок «диалог: …» нет. Путь запуска прежний — startDialog после закрытия Debug (#dbgbtn). */
+  const dlgBlock = (() => {
+    const box = document.createElement("div");
+    box.style.width = "100%";
+    const NO_NAME = "(без имени)";
+    const startWho = d => (d && d.nodes && d.nodes[d.start] && d.nodes[d.start].who) || NO_NAME;
+    const mk = (tag, id, labelText) => { const e = document.createElement(tag); if (id) e.id = id; if (labelText) { const l = document.createElement("small"); l.textContent = labelText; box.appendChild(l); } box.appendChild(e); return e; };
+    const selWho = mk("select", "dbgWho", "Говорящий (стартового узла):");
+    const selDlg = mk("select", "dbgDlg", "Диалог (ключ):");
+    const prev = mk("pre", "dbgPrev", "Превью узлов:");
+    prev.className = "dlgprev";
+    const selNode = mk("select", "dbgNode", "Узел для правки текста:");
+    const ta = mk("textarea", "dbgEdit", null);
+    const note = document.createElement("small"); note.id = "dbgNote";
+    note.textContent = "правки только в памяти страницы — сбросятся при перезагрузке"; box.appendChild(note);
+    const br = document.createElement("div"); br.className = "row";
+    const bApply = document.createElement("button"); bApply.id = "dbgApply"; bApply.textContent = "Применить текст";
+    const bCall = document.createElement("button"); bCall.id = "dbgCall"; bCall.textContent = "Вызвать";
+    br.append(bApply, bCall); box.appendChild(br);
+
+    const fillSel = (sel, values) => { sel.innerHTML = ""; values.forEach(v => { const o = document.createElement("option"); o.value = v; o.textContent = v; sel.appendChild(o); }); };
+    const curDlg = () => DIALOGS[selDlg.value];
+    function drawPreview() {
+      const d = curDlg();
+      prev.textContent = d ? Object.entries(d.nodes).map(([k, n]) => {
+        const parts = [];
+        if (n.choices && n.choices.length) parts.push("выборы: " + n.choices.map(c => "«" + c.text + "» → " + (c.next || "конец")).join("; "));
+        if (n.next) parts.push("далее: " + n.next);
+        if (!parts.length) parts.push("конец");
+        return k + " → " + (n.who || "(говорящий без смены)") + ": " + (n.text || "") + "  [" + parts.join(" | ") + "]";
+      }).join("\n\n") : "";
+    }
+    function loadNodes() {
+      const d = curDlg(), keys = d ? Object.keys(d.nodes) : [];
+      fillSel(selNode, keys);
+      selNode.value = (d && keys.includes(d.start)) ? d.start : (keys[0] || "");
+      ta.value = (selNode.value && d.nodes[selNode.value].text) || "";
+      drawPreview();
+    }
+    function loadDialogs() {
+      const keys = Object.keys(DIALOGS).filter(k => startWho(DIALOGS[k]) === selWho.value).sort();
+      fillSel(selDlg, keys);
+      loadNodes();
+    }
+    const whos = [...new Set(Object.keys(DIALOGS).map(k => startWho(DIALOGS[k])))].sort((a, b) => a === NO_NAME ? 1 : b === NO_NAME ? -1 : a.localeCompare(b, "ru"));
+    fillSel(selWho, whos);
+    loadDialogs();
+    selWho.onchange = loadDialogs;
+    selDlg.onchange = loadNodes;
+    selNode.onchange = () => { const d = curDlg(), n = d && d.nodes[selNode.value]; ta.value = (n && n.text) || ""; };
+    bApply.onclick = () => { // только .text в памяти страницы — DIALOGS в localStorage не сериализуется
+      const d = curDlg(), k = selNode.value;
+      if (!d || !d.nodes[k]) return;
+      d.nodes[k].text = ta.value;
+      drawPreview();
+      dlog("DBG", "отладчик: текст диалога изменён в сессии: " + selDlg.value + "." + k);
+    };
+    bCall.onclick = () => { // тот же путь, что старые кнопки «диалог: …», но Debug сначала закрываем (#dbgbtn снимает паузу)
+      const id = selDlg.value;
+      if (!id || !DIALOGS[id]) return;
+      dlog("DBG", "отладчик: вызов диалога: " + id);
+      if (DEBUG_ON) btn.click();
+      startDialog(id);
+    };
+    return box;
+  })();
+  row("ДИАЛОГИ", [dlgBlock, act("сбросить флаги", () => { S.flags = {}; })]);
   row("ПАУЗА", [rbPause()]);
   row("FPS", FPS_OPTIONS.map(n => act(String(n), () => { setFps(n); })));
   row("СМЕНА И РУБЛИ", [act("меню смены", () => openShift("confirm")), act("+10 мин смены", () => { S.shift = (S.shift || 0) + 600; }), act("+100 ₽", () => { S.rub = (S.rub || 0) + 100; }), act("обнулить ₽ и навыки", () => { S.rub = 0; S.perm = {}; S.skillCh = {}; skillCd = {}; S.skillCd = {}; skillBoost.until = 0; })]);
