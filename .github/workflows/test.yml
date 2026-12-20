@@ -17,6 +17,7 @@ jobs:
         with:
           node-version: lts/*
       - run: npm test
+      - run: node tests/balance/sim.js # детектор случайной поломки баланса (без браузера)
   browser:
     # Браузерный smoke (Playwright). Независим от job test: у него свои зависимости.
     runs-on: ubuntu-latest
