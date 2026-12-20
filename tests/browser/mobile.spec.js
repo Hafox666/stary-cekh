@@ -125,3 +125,25 @@ test("альбомная ориентация 844×390: инициализаци
     await ctx.close();
   }
 });
+
+test("ночной конус: маска света по центру", async ({ browser }) => {
+  const { ctx, page, errors } = await fresh(browser, { width: 390, height: 844 });
+  try {
+    await page.goto(GAME);
+    await page.waitForFunction(() => window.__CEKH_INIT_OK === true, null, { timeout: 10000 });
+    // ночь форсируется через суточный таймер (420 — внутри ночного окна 360–600); класс body.night ставит сам basement.js
+    await page.evaluate(() => { S.dayT = 420; });
+    await page.waitForFunction(() => document.body.classList.contains("night"), null, { timeout: 10000 });
+    await expect.poll(async () => page.evaluate(() => getComputedStyle(document.querySelector(".nightfx")).opacity)).toBe("1");
+    const masks = await page.evaluate(() => {
+      const cs = getComputedStyle(document.querySelector(".nightfx"));
+      return { mask: cs.maskImage, webkit: cs.webkitMaskImage };
+    });
+    expect(masks.mask).not.toBe("none");
+    expect(masks.webkit).not.toBe("none");
+    expect(await noOverflow(page)).toBeTruthy();
+    expect(errors).toEqual([]);
+  } finally {
+    await ctx.close();
+  }
+});

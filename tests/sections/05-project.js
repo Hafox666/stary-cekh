@@ -46,4 +46,6 @@ module.exports = function run(H) {
   ok((mainCss.match(/touch-action:manipulation/g) || []).length >= 4, "main.css: touch-action:manipulation ≥ 4 раз");
   ok(src("index.html").includes("viewport-fit=cover"), "index.html: viewport-fit=cover");
   ok(src("css/effects.css").includes("touch-action:none"), "effects.css: touch-action:none (drag-зоны хазардов)");
+  const fxNight = src("css/effects.css"), nfxRule = fxNight.slice(fxNight.indexOf(".nightfx{"), fxNight.indexOf("body.night .nightfx"));
+  ok(nfxRule.includes("mask-image") && nfxRule.includes("-webkit-mask-image"), "effects.css: mask-image и -webkit-mask-image в правиле .nightfx");
 };
