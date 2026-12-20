@@ -3,8 +3,8 @@
 Файл для разработчика и для ИИ-ассистента. Цель: любая правка без полного
 разбора проекта. Обновляйте этот файл вместе с каждым патчем.
 
-Текущая версия: **0.0.37** (4 новых улучшения в комнате «Цех»: teeth, grease, gild, balance — продолжение
-цепочки Цеха только через данные js/data/upgrades.js; базис баланса прежний. GAME_VERSION — источник истины).
+Текущая версия: **0.0.38** (темп поздних цен: карта LATE_GROW id→grow для 46 позиций рангов ≥26 — grow
+1,6 / 1,65 > 1,5, базис баланса не менялся. GAME_VERSION — источник истины).
 Запуск: двойной щелчок по `index.html`. Сборщики, ES-модули, зависимости — не использовать.
 
 ---
@@ -26,7 +26,7 @@
 | `js/data/rooms.js` | палитры, таблица `ROOMS`, цветовые утилиты `hex/mix` |
 | `js/data/faces.js` | `PERSONAS` (личная палитра каждого говорящего: `face/accent/note`) и `FACES` (портреты как строки SVG в стиле фонов игры; 0.0.17). Вставляются через `innerHTML` в `.dlgface` и `.kface` |
 | `js/data/artifacts.js` | `ARTIFACTS` (6 находок: id, name, set `valera`/`gudok`, price 30–80, desc), `ART_SETS` (бонус полного комплекта: `mult` к добыче / `growth` ночного роста Тьмы), `BUYER_NOTE` (0.0.19) |
-| `js/data/upgrades.js` | улучшения (0.0.27, данные): `UPS`, `ICONS`, таблицы `WORKSHOP`/`AUTOMATION` со сборкой, `TIERS`, `MULT` |
+| `js/data/upgrades.js` | улучшения (0.0.27, данные): `UPS`, `ICONS`, таблицы `WORKSHOP`/`AUTOMATION` со сборкой, `TIERS`, `MULT`, `LATE_GROW` (0.0.38 — индивидуальный grow поздних рангов, применяется к `u.grow`) |
 | `js/data/dialogs.js` | все диалоги и сплетни (0.0.27, данные): `DIALOGS` (intro, welcome, сюжет 0.0.16, подвал, night 0.0.18, talk_* 0.0.17/0.0.19), `GOSSIP`. debug.js читает `Object.keys(DIALOGS)` при загрузке — data раньше ui |
 | `js/data/save.js` | ключ `crystal-clicker-v1` (`KEY`), резерв `crystal-clicker-v1-backup` (`BACKUP_KEY`), `SAVE_SCHEMA = 1`, `MAXN`, функция `save()` (rolling backup + конверт схемы 1, 0.0.30). Чтение — в `core/state.js` |
 
@@ -78,7 +78,7 @@
 | `tests/playwright.config.js` | конфиг браузерного smoke (0.0.29): testDir `tests/browser`, file:// — основной режим; webServer (serve.js) — запасной, закомментирован. Внутри tests/ — [16] не подхватывает |
 | `tests/browser/` | `smoke.spec.js` — 3 релизных smoke-теста + регрессия меты смены (0.0.36); `mobile.spec.js` (0.0.31, доп. 0.0.34) — 7 мобильных тестов (3 портрета с точками ≥40×40, touch, планшет, альбомная, ночной конус); `serve.js` — запасной статический сервер. Всего 11 браузерных. Запуск: `npm run test:browser` |
 | `tests/balance/` | `sim.js` — детерминированный симулятор баланса (0.0.32, 5 сценариев на настоящем game.js/gameStep + economy; не в оркестраторе test.js); `baseline.json` — диапазоны допустимых показателей. Запуск: `npm run balance` (и шаг в CI job test) |
-| `js/main.js` | инициализация после загрузки всех файлов: одноразовые вызовы ЧЕРЕЗ `safeStep` (0.0.15), автосохранение, офлайн-начисление, флаг `window.__CEKH_INIT_OK`, `startGameLoop()`, `render()`, журнал правок [1]–[36] |
+| `js/main.js` | инициализация после загрузки всех файлов: одноразовые вызовы ЧЕРЕЗ `safeStep` (0.0.15), автосохранение, офлайн-начисление, флаг `window.__CEKH_INIT_OK`, `startGameLoop()`, `render()`, журнал правок [1]–[37] |
 
 ### Точка входа
 

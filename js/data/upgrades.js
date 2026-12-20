@@ -297,6 +297,21 @@ Object.assign(ICONS, {
   const grp = u => u.room === "c" ? 1 : u.auto ? 2 : 0;
   UPS.sort((a, b) => grp(a) - grp(b) || (a.rank ?? 0) - (b.rank ?? 0));
 })();
+/* ТЕМП ПОЗДНИХ ЦЕН (0.0.38): индивидуальный рост цены за уровень для поздних рангов (≥26) —
+   значения > 1,5 (быстрее прежнего GROW_DEFAULT = 1,5), но удерживающие сильную траекторию модели.
+   Формула cost(u) уже читает u.grow || GROW_DEFAULT (как у mini и grease) — сборщики таблиц и
+   механика не меняются, ранги < 26 и 2 позиции, не вошедшие в подобранную подгруппу (vise, roboarm),
+   остаются на GROW_DEFAULT. baseline.json симулятора этим патчем не перегенерируется. */
+const LATE_GROW = {
+  multimeter: 1.65,
+  clamp: 1.6, welder: 1.6, solder: 1.6, handdrill: 1.6, screwgun: 1.6, rivet: 1.6, jigsaw: 1.6, grinder: 1.6,
+  hammerdrill: 1.6, anvil: 1.6, sledge: 1.6, jack: 1.6, press: 1.6, weldmachine: 1.6, plasma: 1.6, lathe: 1.6,
+  mill: 1.6, laserrange: 1.6, lasercut: 1.6, crane: 1.6, cncw: 1.6, goldkey: 1.6,
+  robot2: 1.6, cnc: 1.6, robot: 1.6, autoline: 1.6, humanoid: 1.6, neuro: 1.6, aidisp: 1.6, twin: 1.6,
+  quantum: 1.6, reactor: 1.6, whisper: 1.6, lamp: 1.6, amulet: 1.6, flywheel: 1.6, runes: 1.6, darkplan: 1.6,
+  complex: 1.6, tome: 1.6, candles: 1.6, pentagram: 1.6, altar: 1.6, gate: 1.6, nameless: 1.6
+};
+for (const id of Object.keys(LATE_GROW)) { const u = UPS.find(x => x.id === id); if (u) u.grow = LATE_GROW[id]; }
 /* Ступени полировки. Чтобы добавить новую — допиши запись в конец списка:
    n — название, c — цвет металла, sp — сколько пятен ржавчины осталось (из 12), sh — блеск (0–1), g — цвет свечения (необязательно). */
 const MULT = 1.1;

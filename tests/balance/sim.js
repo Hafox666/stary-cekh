@@ -158,9 +158,12 @@ function scenario2() {
   const snap = { basementMin: null, ps10: 0, ps30: 0, ps60: 0, boughtCount: 0, topItemFirstBuyMin: null };
   const marked = {};
   const topId = ev("UPS.reduce((best, u) => u.base > best.base ? u : best, UPS[0]).id");
+  const lateExpr = "UPS.filter(u => (u.rank ?? -1) >= 26).reduce((a, u) => a + (S.own[u.id] || 0), 0)";
+  let cnt55 = 0, late55 = 0; // факт покупок за последние 5 мин (55–60 мин) — печать в фактуру, не проверка baseline
   runWorld(ev, {
     rate: 3, buy: true, maxSec: 3600,
     onStep: (ev, sec) => {
+      if (sec >= 55 * 60 && !marked.m55) { marked.m55 = true; cnt55 = ev("Object.values(S.own).reduce((a, n) => a + n, 0)"); late55 = ev(lateExpr); }
       if (snap.basementMin === null && ev("!!S.basement")) snap.basementMin = Math.round(sec / 60 * 100) / 100;
       if (snap.topItemFirstBuyMin === null && ev(`(S.own[${JSON.stringify(topId)}] || 0) > 0`))
         snap.topItemFirstBuyMin = Math.round(sec / 60 * 100) / 100;
@@ -176,6 +179,8 @@ function scenario2() {
     }
   });
   snap.boughtCount = ev("Object.values(S.own).reduce((a, n) => a + n, 0)");
+  snap.last5All = snap.boughtCount - cnt55;             // покупок за последние 5 мин (55–60 мин)
+  snap.last5Late26 = ev(lateExpr) - late55;             // из них — предметов рангов ≥ 26
   return snap;
 }
 
@@ -236,6 +241,7 @@ if (require.main === module) {
   console.log("ТАБЛИЦА ФАКТИЧЕСКИХ ЗНАЧЕНИЙ:");
   console.log("  1. ленивый игрок (1 кл/3с, 30 мин):", JSON.stringify(s1));
   console.log("  2. активный игрок (3 кл/с, 60 мин):", JSON.stringify(s2a));
+  console.log(`  2. покупки за последние 5 мин (55–60 мин, без PASS/FAIL в baseline): всего ${s2a.last5All} (было 32), рангов ≥26 — ${s2a.last5Late26} (было 3)`);
   console.log("  2. колонки дохода на 10/30/60 мин — perSec: " + [s2a.ps10, s2a.ps30, s2a.ps60].join(" / ") +
               "; perClick: " + [s2a.pc10, s2a.pc30, s2a.pc60].join(" / ") +
               "; полный доход (perSec+3·perClick): " + [s2a.full10, s2a.full30, s2a.full60].join(" / "));
