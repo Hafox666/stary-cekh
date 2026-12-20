@@ -76,7 +76,7 @@ const shiftReward = sec => Math.floor(sec * RUB_PER_10MIN / 600);
 const fmtDur = sec => Math.floor(sec / 60) + ":" + String(Math.floor(sec % 60)).padStart(2, "0");
 function commitShift() { // конец смены: начисляем рубли, обнуляем цикл, открываем окно навыков
   const sec = S.shift || 0, reward = shiftReward(sec);
-  const keep = {rub: (S.rub || 0) + reward, perm: S.perm || {}, flags: S.flags || {}, hOff: S.hOff, shifts: (S.shifts || 0) + 1, lastReward: reward, lastShift: sec, shopOpen: true, skillCh: S.skillCh || {}, skillCd: {}, art: S.art || {}, sold: S.sold || 0, playT: S.playT || 0}; // skillCh/skillCd — навыки 0.0.13: заряды переживают смену (пополнение — в startNewShift), кулдаун сгорает; art/sold — артефакты 0.0.19: коллекция и тайный счёт переживают смену
+  const keep = {rub: (S.rub || 0) + reward, perm: S.perm || {}, flags: S.flags || {}, hOff: S.hOff, shifts: (S.shifts || 0) + 1, lastReward: reward, lastShift: sec, shopOpen: true, skillCh: S.skillCh || {}, skillCd: {}, art: S.art || {}, sold: S.sold || 0, playT: S.playT || 0, meta: S.meta, fps: S.fps}; // skillCh/skillCd — навыки 0.0.13: заряды переживают смену (пополнение — в startNewShift), кулдаун сгорает; art/sold — артефакты 0.0.19: коллекция и тайный счёт переживают смену
   dlog("SYS", "смена окончена: " + fmtDur(sec) + ", +" + reward + " ₽");
   S = Object.assign({gems: 0, total: 0, own: {}, shift: 0, dayT: 0}, keep);
   save(); clearHaz(); afterReset(); render();

@@ -145,3 +145,36 @@ test("smoke: миграция сейва схемы 0 (0.0.30) — старый 
     await ctx.close();
   }
 });
+
+test("смена: завершение смены сохраняет мету, 0 ошибок за 3 с", async ({ browser }) => {
+  const { ctx, page, errors } = await fresh(browser, { width: 390, height: 844 });
+  try {
+    await page.goto(GAME);
+    await page.waitForFunction(() => window.__CEKH_INIT_OK === true, null, { timeout: 10000 });
+    await page.locator("#dlg").waitFor({ state: "visible", timeout: 10000 });
+    await passDialog(page);
+
+    // через интерфейс Debug повышаем суммарную добычу (кнопки «+1M») — встречаем Лёню и Женю → их id пишутся в мету
+    await page.locator("#dbgbtn").click();
+    await page.getByRole("button", { name: "+1M", exact: true }).click();
+    await page.getByRole("button", { name: "+1M", exact: true }).click();
+    await page.locator("#dbgbtn").click(); // выход из Debug — снимает паузу Debug (иначе тикер drawKapt стоит)
+    await page.waitForFunction(() => S.meta && S.meta.kapt && S.meta.kapt.len === true && S.meta.kapt.zhen === true, null, { timeout: 10000 });
+    for (let i = 0; i < 6; i++) { await passDialog(page); await page.waitForTimeout(1200); } // закрываем кликами сюжетные диалоги, пришедшие по прогрессу
+
+    // открываем окно завершения смены и подтверждаем кнопками интерфейса
+    await page.locator("#endshift").click({ timeout: 10000 });
+    await expect(page.locator("#shiftm")).toBeVisible();
+    await expect(page.locator("#shbox h2")).toHaveText("Закончить смену?");
+    await page.locator("#shbox button", { hasText: "Закончить смену" }).first().click();
+    await expect(page.locator("#shbox h2")).toHaveText("Смена завершена"); // окно навыков после commitShift
+    await page.waitForTimeout(3000); // ждём несколько тиков drawKapt — до фикса там сыпались TypeError
+
+    const meta = await page.evaluate(() => ({ runs: S.meta && S.meta.runs, kapt: S.meta && S.meta.kapt })); // только чтение
+    expect(meta.kapt && meta.kapt.len === true && meta.kapt.zhen === true).toBeTruthy();
+    expect(errors).toEqual([]);
+    console.log("\nSMOKE шаги (мета переживает смену):\n  - Лёня и Женя записаны в мету через UI Debug\n  - смена завершена кнопкой и подтверждением\n  - через 3 с мета на месте, 0 ошибок console/pageerror");
+  } finally {
+    await ctx.close();
+  }
+});

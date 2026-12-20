@@ -119,4 +119,27 @@ module.exports = function run(H) {
     const { ev } = bootSave(s);
     ok(ev("S.playT === 0"), "playT: сейв без playT → дефолт 0 (sanitize)");
   }
+
+  // 10. регрессия 0.0.36: commitShift (конец смены) сохраняет S.meta (ссылка и содержимое) и S.fps
+  {
+    const seed = {meta: {runs: 4, ends: [true, false, true], kapt: {zhen: true}}, fps: 120, shift: 600, dayT: 150, gems: 5000, total: 9000, own: {pick: 2}};
+    const s = makeStore({"crystal-clicker-v1": JSON.stringify({schema: 1, gameVersion: "0.0.35", state: seed})});
+    const els = {};
+    const elStub = id => (els[id] || (els[id] = {id, style: {}, children: [], appendChild(c) { this.children.push(c); }, classList: {add() {}, remove() {}, toggle() {}}, setAttribute() {}}));
+    const sb = {
+      console, localStorage: s, GAME_VERSION: "0.0.35", Date,
+      document: {getElementById: elStub, createElement: t => elStub("new-" + Math.random()), visibilityState: "visible"},
+      dlog() {}, showToast() {}, note() {}, render() {}, openShift() {}, clearHaz() {}, afterReset() {},
+      RUB_PER_10MIN: 100, setTimeout: () => 0, clearTimeout() {}
+    };
+    vm.createContext(sb);
+    for (const f of ["js/data/artifacts.js", "js/data/save.js", "js/core/state.js", "js/systems/shifts.js"])
+      vm.runInContext(fs.readFileSync(path.join(DIR, f), "utf8"), sb, {filename: f});
+    const ev = expr => vm.runInContext(expr, sb);
+    ev("globalThis.__metaBefore = S.meta; commitShift();");
+    ok(ev("S.meta === __metaBefore && S.meta.runs === 4 && S.meta.ends[2] === true && S.meta.kapt.zhen === true"),
+       "commitShift: мета каптёрки и концовок не потеряна (та же ссылка и содержимое)");
+    ok(ev("S.fps === 120 && S.gems === 0 && !S.shift"),
+       "commitShift: настройка fps сохранена (120), цикл смены сброшен как прежде");
+  }
 };
