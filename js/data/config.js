@@ -34,7 +34,7 @@ function fmt(n) {
 }
 const fmtD = n => n < 10000 ? (Math.round(n * 10) / 10).toLocaleString("ru-RU") : fmt(n);
 function setText(el, t) { if (el.textContent !== t) el.textContent = t; }
-const GAME_VERSION = "0.0.32"; // версия игры: симулятор баланса (детектор случайной поломки экономики)
+const GAME_VERSION = "0.0.33"; // версия игры: перебаланс поздней автодобычи
 const RUB_PER_10MIN = 100;
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
 
