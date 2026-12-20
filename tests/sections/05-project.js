@@ -37,4 +37,13 @@ module.exports = function run(H) {
   ok(!!ver, "GAME_VERSION прочитан из js/data/config.js: " + ver);
   for (const f of ["README.md", "WORKFLOW.md", "index.html"])
     ok(src(f).includes(ver), `${f} содержит версию ${ver}`);
+
+  // ═══ 0.0.31: мобильная вёрстка — safe-area и зоны касания ═══
+  console.log("\n[19] Мобильная вёрстка: safe-area и зоны касания");
+  const mainCss = src("css/main.css");
+  ok((mainCss.match(/env\(safe-area-inset-bottom/g) || []).length >= 3, "main.css: env(safe-area-inset-bottom) ≥ 3 раз");
+  ok((mainCss.match(/env\(safe-area-inset-top/g) || []).length >= 1, "main.css: env(safe-area-inset-top) ≥ 1 раз");
+  ok((mainCss.match(/touch-action:manipulation/g) || []).length >= 4, "main.css: touch-action:manipulation ≥ 4 раз");
+  ok(src("index.html").includes("viewport-fit=cover"), "index.html: viewport-fit=cover");
+  ok(src("css/effects.css").includes("touch-action:none"), "effects.css: touch-action:none (drag-зоны хазардов)");
 };

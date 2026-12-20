@@ -44,7 +44,7 @@ module.exports = function run(H) {
        "схема 0 → загружена, сырое в backup, primary перезаписан конвертом схемы 1");
   }
 
-  // 3. save() пишет конверт {schema, gameVersion, state} — все 29 полей выживают roundtrip
+  // 3. save() пишет конверт {schema, gameVersion, state} — все 28 полей выживают roundtrip
   {
     const s = makeStore();
     const { ev } = bootSave(s);
