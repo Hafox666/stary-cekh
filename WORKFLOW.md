@@ -3,8 +3,8 @@
 Файл для разработчика и для ИИ-ассистента. Цель: любая правка без полного
 разбора проекта. Обновляйте этот файл вместе с каждым патчем.
 
-Текущая версия: **0.0.40** (Debug — отладчик диалогов вместо отдельных кнопок: выбор говорящего и ключа,
-превью узлов, правка текста узла в памяти сессии, кнопка «Вызвать». GAME_VERSION — источник истины).
+Текущая версия: **0.0.41** (P0 сейвов: рабочий BACKUP_KEY больше не затирается битым primary — битое в
+CORRUPT_KEY, сразу валидный primary и backup через save(true); future не трогает диск. GAME_VERSION — источник истины).
 Запуск: двойной щелчок по `index.html`. Сборщики, ES-модули, зависимости — не использовать.
 
 ---
@@ -28,12 +28,12 @@
 | `js/data/artifacts.js` | `ARTIFACTS` (6 находок: id, name, set `valera`/`gudok`, price 30–80, desc), `ART_SETS` (бонус полного комплекта: `mult` к добыче / `growth` ночного роста Тьмы), `BUYER_NOTE` (0.0.19) |
 | `js/data/upgrades.js` | улучшения (0.0.27, данные): `UPS`, `ICONS`, таблицы `WORKSHOP`/`AUTOMATION` со сборкой, `TIERS`, `MULT`, `LATE_GROW` (0.0.38 — индивидуальный grow поздних рангов, применяется к `u.grow`) |
 | `js/data/dialogs.js` | все диалоги и сплетни (0.0.27, данные): `DIALOGS` (intro, welcome, сюжет 0.0.16, подвал, night 0.0.18, talk_* 0.0.17/0.0.19), `GOSSIP`. debug.js читает `Object.keys(DIALOGS)` при загрузке — data раньше ui |
-| `js/data/save.js` | ключ `crystal-clicker-v1` (`KEY`), резерв `crystal-clicker-v1-backup` (`BACKUP_KEY`), `SAVE_SCHEMA = 1`, `MAXN`, функция `save()` (rolling backup + конверт схемы 1, 0.0.30). Чтение — в `core/state.js` |
+| `js/data/save.js` | ключ `crystal-clicker-v1` (`KEY`), резерв `crystal-clicker-v1-backup` (`BACKUP_KEY`), диагностический ключ повреждённого сейва `crystal-clicker-v1-corrupt` (`CORRUPT_KEY`, 0.0.41), `SAVE_SCHEMA = 1`, `MAXN`, `SAVE_FAIL_NOTICE`, функция `save(afterRestore)` (rolling backup + конверт схемы 1; при `afterRestore` — прямая запись primary и backup без rolling; ошибки `setItem` ловятся с `SAVE_NOTICE`/тостом). Чтение — в `core/state.js` |
 
 ### JS — core (инфраструктура)
 | Файл | Содержимое |
 |---|---|
-| `js/core/state.js` | состояние `S`: загрузка по схеме (0 → миграция, 1 → конверт, белый список 29 полей — включая `S.playT` с 0.0.35), восстановление из резерва при повреждении, глобал `SAVE_NOTICE`, `sanitize()` |
+| `js/core/state.js` | состояние `S`: загрузка по схеме (0 → миграция, 1 → конверт, белый список 29 полей — включая `S.playT` с 0.0.35), восстановление из резерва при повреждении (битый primary → `CORRUPT_KEY`, backup не затирается, сразу `save(true)`; future-схема не перезаписывает primary/backup, 0.0.41), глобал `SAVE_NOTICE`, `sanitize()` |
 | `js/core/events.js` | интервалы событий `EVT`, `rnd`, общая пауза `quietUntil` |
 | `js/core/game.js` | игровой цикл: `FPS_OPTIONS`, `GAME`, `gameFrame/every/stopEvery`, главный тик экономики (`every(0, ...)`) |
 | `js/core/selfcheck.js` | самопроверка загрузки (0.0.15, дополнена 0.0.17): список `SELF_NEED` (ключевые глобалы по слоям), `selfHas()`, экранное сообщение об ошибках. Подключён ПОСЛЕДНИМ — должен выполниться даже если `main.js` упал (см. п. 3) |
@@ -78,7 +78,7 @@
 | `tests/playwright.config.js` | конфиг браузерного smoke (0.0.29): testDir `tests/browser`, file:// — основной режим; webServer (serve.js) — запасной, закомментирован. Внутри tests/ — [16] не подхватывает |
 | `tests/browser/` | `smoke.spec.js` — 3 релизных smoke-теста + регрессия меты смены (0.0.36); `mobile.spec.js` (0.0.31, доп. 0.0.34) — 7 мобильных тестов (3 портрета с точками ≥40×40, touch, планшет, альбомная, ночной конус); `serve.js` — запасной статический сервер. Всего 11 браузерных. Запуск: `npm run test:browser` |
 | `tests/balance/` | `sim.js` — детерминированный симулятор баланса (0.0.32, 5 сценариев на настоящем game.js/gameStep + economy; не в оркестраторе test.js); `baseline.json` — диапазоны допустимых показателей. Запуск: `npm run balance` (и шаг в CI job test) |
-| `js/main.js` | инициализация после загрузки всех файлов: одноразовые вызовы ЧЕРЕЗ `safeStep` (0.0.15), автосохранение, офлайн-начисление, флаг `window.__CEKH_INIT_OK`, `startGameLoop()`, `render()`, журнал правок [1]–[39] |
+| `js/main.js` | инициализация после загрузки всех файлов: одноразовые вызовы ЧЕРЕЗ `safeStep` (0.0.15), автосохранение, офлайн-начисление, флаг `window.__CEKH_INIT_OK`, `startGameLoop()`, `render()`, журнал правок [1]–[40] |
 
 ### Точка входа
 

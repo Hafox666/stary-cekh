@@ -142,4 +142,51 @@ module.exports = function run(H) {
     ok(ev("S.fps === 120 && S.gems === 0 && !S.shift"),
        "commitShift: настройка fps сохранена (120), цикл смены сброшен как прежде");
   }
+
+  // 11. надёжность восстановления (0.0.41): рабочий backup не затирается битым primary
+  const goodBak = JSON.stringify({schema: 1, gameVersion: "0.0.40", state: {gems: 777, total: 1200, own: {pick: 1}}});
+  const badPrimary = "{СЛОМАННЫЙ JSON 123";
+  {
+    const s = makeStore({"crystal-clicker-v1": badPrimary, "crystal-clicker-v1-backup": goodBak});
+    const { ev } = bootSave(s);
+    ok(ev(`S.gems === 777 && SAVE_NOTICE === "Сохранение повреждено — восстановлена резервная копия"`),
+       "(a1) восстановление из backup: прогресс (gems 777) на месте, notice прежний");
+    const bakAfter = s.getItem("crystal-clicker-v1-backup"), corrupt = s.getItem("crystal-clicker-v1-corrupt");
+    ok(bakAfter !== badPrimary && JSON.parse(bakAfter).schema === 1 && corrupt === badPrimary,
+       "(a2) backup НЕ содержит битый raw (валидный конверт), битый raw лежит в CORRUPT_KEY");
+
+    // (b) сразу после загрузки — без ручного save() и без ожидания — primary и backup валидны
+    const b2 = makeStore({"crystal-clicker-v1": badPrimary, "crystal-clicker-v1-backup": goodBak});
+    bootSave(b2);
+    const pNow = JSON.parse(b2.getItem("crystal-clicker-v1")), bNow = JSON.parse(b2.getItem("crystal-clicker-v1-backup"));
+    ok(pNow.schema === 1 && pNow.state.gems === 777 && bNow.schema === 1 && bNow.state.gems === 777 && b2.getItem("crystal-clicker-v1") === b2.getItem("crystal-clicker-v1-backup"),
+       "(b) сразу после загрузки без ожидания primary и backup оба валидные конверты с восстановленным S");
+
+    // (c) перезагрузка поверх этого же хранилища + штатный save() — прогресс на месте, повторного восстановления нет
+    const c1 = bootSave(b2).ev; // сначала обычный штатный save()
+    c1("save()");
+    const { ev: c2 } = bootSave(b2);
+    ok(c2("S.gems === 777 && S.own.pick === 1 && SAVE_NOTICE === null"),
+       "(c) перезагрузка после save(): прогресс сохранён, повторного восстановления и notice нет");
+  }
+
+  // (d) setItem бросает исключение — наружу не выходит, SAVE_NOTICE про сбой сохранения
+  {
+    const base = makeStore({"crystal-clicker-v1": badPrimary, "crystal-clicker-v1-backup": goodBak});
+    const failStore = { getItem: base.getItem, removeItem: base.removeItem, setItem() { throw new Error("QuotaExceededError"); } };
+    let threw = false, notice = null;
+    try { const { ev } = bootSave(failStore); ev("save()"); notice = ev("SAVE_NOTICE"); } catch (e) { threw = true; }
+    ok(!threw && notice === "Не удалось сохранить прогресс (хранилище недоступно)",
+       "(d) setItem бросает → без исключения наружу, SAVE_NOTICE «Не удалось сохранить…»");
+  }
+
+  // (e) future-schema primary: ни KEY, ни BACKUP_KEY, ни CORRUPT_KEY при загрузке не перезаписываются
+  {
+    const fut = JSON.stringify({schema: 2, gameVersion: "9.9.9", state: {gems: 1}});
+    const s = makeStore({"crystal-clicker-v1": fut, "crystal-clicker-v1-backup": goodBak});
+    const { ev } = bootSave(s);
+    ok(s.getItem("crystal-clicker-v1") === fut && s.getItem("crystal-clicker-v1-backup") === goodBak && s.getItem("crystal-clicker-v1-corrupt") === null &&
+       ev(`SAVE_NOTICE === "Сохранение создано более новой версией игры"`),
+       "(e) future-схема: primary и backup побайтово нетронуты, corrupt-ключа нет, notice о новой версии");
+  }
 };

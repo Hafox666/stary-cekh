@@ -4,8 +4,10 @@
    Объект без поля schema — схема 0 (старый плоский формат игроков): сырой raw — в резерв,
    S загружается из него и сразу перезаписывается конвертом схемы 1 (save()).
    Слияние — строго по белому списку полей (29 шт.), ключи __proto__/constructor/prototype
-   игнорируются. Повреждение: сырой primary — в резерв, восстановление из прежнего резерва
-   (либо свежее S), сообщение — в глобале SAVE_NOTICE (не поле S). */
+   игнорируются. Повреждение (0.0.41): прежний BACKUP_KEY не затирается битым primary (сырой raw —
+   только в CORRUPT_KEY); восстанавливаемся из прежнего backup (либо свежее S), сразу пишем валидный
+   primary и затем backup через save(true); сообщение — в SAVE_NOTICE. Future-схема на загрузке
+   в localStorage вообще ничего не пишет. */
 let S = {gems:0, total:0, own:{}};
 let SAVE_NOTICE = null;
 const S_FIELDS = ["gems", "total", "own", "shopOpen", "over", "ended", "rub", "sold", "wakes", "shift", "shifts",
@@ -28,7 +30,7 @@ function parseSaveRaw(raw) { // → {empty} | {schema, state} | {bad, future} �
   }
   return p.schema > SAVE_SCHEMA ? {bad: true, future: true} : {bad: true};
 }
-let migrateSave = false;
+let migrateSave = false, afterRestoreSave = false;
 (() => {
   let raw = null;
   try { raw = localStorage.getItem(KEY); } catch (e) {}
@@ -42,18 +44,21 @@ let migrateSave = false;
     }
     return;
   }
-  // primary повреждён: читаем прежний резерв ДО того, как положить туда сырой primary
+  // primary повреждён или от будущей версии — сначала читаем прежний резерв, BACKUP_KEY НЕ затираем битым raw
   let oldBackupRaw = null;
-  try {
-    oldBackupRaw = localStorage.getItem(BACKUP_KEY);
-    if (oldBackupRaw == null || oldBackupRaw !== raw) localStorage.setItem(BACKUP_KEY, raw);
-  } catch (e) {}
+  try { oldBackupRaw = localStorage.getItem(BACKUP_KEY); } catch (e) {}
   const fromB = parseSaveRaw(oldBackupRaw); // прежний резерв мог быть схемы 0 или схемы 1 — оба допустимы
   const goodB = !fromB.bad && !fromB.empty;
+  if (first.future) { // future-схема: на загрузке в localStorage ничего не записываем (primary/backup/corrupt нетронуты)
+    S = goodB ? mergeSaveState(fromB.state) : {gems: 0, total: 0, own: {}};
+    SAVE_NOTICE = "Сохранение создано более новой версией игры";
+    return;
+  }
+  // повреждение: сырой raw — только в диагностический CORRUPT_KEY; в память S — из прежнего резерва (либо дефолт)
+  try { localStorage.setItem(CORRUPT_KEY, raw); } catch (e) {}
   S = goodB ? mergeSaveState(fromB.state) : {gems: 0, total: 0, own: {}};
-  SAVE_NOTICE = first.future
-    ? "Сохранение создано более новой версией игры"
-    : goodB ? "Сохранение повреждено — восстановлена резервная копия" : "Сохранение повреждено — начат новый забег";
+  SAVE_NOTICE = goodB ? "Сохранение повреждено — восстановлена резервная копия" : "Сохранение повреждено — начат новый забег";
+  afterRestoreSave = true;
 })();
 
 /* Защита от повреждённого сохранения и переполнения чисел */function sanitize() {
@@ -105,3 +110,4 @@ let migrateSave = false;
 }
 sanitize();
 if (migrateSave) save(); // схема 0 → перезапись primary конвертом схемы 1 (save() копирует в резерв — там уже сырой legacy)
+if (afterRestoreSave) { try { save(true); } catch (e) {} } // сразу пишем валидный primary, затем backup — не ждём 5 с автосохранения
