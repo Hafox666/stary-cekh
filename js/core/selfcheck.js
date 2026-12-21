@@ -55,33 +55,30 @@ for (const row of SELF_NEED) {
 (function selfCheckReport() {
   const msgs = [];
   if (selfHas("INIT_ERRORS") && INIT_ERRORS.length) for (const t of INIT_ERRORS) msgs.push("ошибка запуска: " + t);
-  if (!selfHas("__CEKH_INIT_OK")) msgs.push("инициализация в js/main.js не завершилась");
+  if (window.__CEKH_INIT_OK !== true) msgs.push("инициализация в js/main.js не завершилась успешно");
   for (const t of SELF_MISSING) msgs.push("не найден: " + t);
   if (!msgs.length) { try { dlog("SYS", "самопроверка загрузки: OK"); } catch (e) {} return; }
   try { console.error("[Старый цех] загрузка неполная:\n" + msgs.join("\n")); } catch (e) {}
   try { dlog("ERR", "самопроверка: " + msgs.length + " проблем: " + msgs.join("; ")); } catch (e) {}
-  /* Экранное сообщение. Стили инлайн: полагаться на css/ тоже нельзя —
-     вместе с файлами игры он мог не загрузиться. */
+  /* Блокирующий экран ошибки (0.0.42): без кнопки закрытия, игровой цикл не запущен.
+     Стили инлайн: полагаться на css/ нельзя — вместе с файлами игры он мог не загрузиться. */
   try {
     const box = document.createElement("div");
     box.setAttribute("role", "alert");
+    box.id = "initErrorScreen";
     box.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(10,5,7,.85);display:flex;align-items:center;justify-content:center;padding:20px;";
     const card = document.createElement("div");
     card.style.cssText = "max-width:520px;max-height:85vh;overflow:auto;background:#241418;color:#f3e9e4;border:1px solid #7c2d3a;border-radius:12px;padding:20px;font:15px/1.5 system-ui,sans-serif;";
     const h = document.createElement("h2");
-    h.textContent = "Игра загрузилась не полностью";
+    h.textContent = "Ошибка инициализации";
     h.style.cssText = "margin:0 0 8px;font-size:19px;color:#ff8a9a";
     const p = document.createElement("p");
-    p.textContent = "Не хватает файлов или нарушен порядок подключения скриптов (см. WORKFLOW.md, п. 2). Попробуйте обновить страницу (F5).";
+    p.textContent = "Ошибка инициализации — обновите страницу; если не помогает, очистите сохранение.";
     p.style.cssText = "margin:0 0 12px";
     const ul = document.createElement("ul");
-    ul.style.cssText = "margin:0 0 14px;padding-left:20px;color:#e7b9c0;font:13px/1.6 ui-monospace,monospace;max-height:38vh;overflow:auto";
+    ul.style.cssText = "margin:0;padding-left:20px;color:#e7b9c0;font:13px/1.6 ui-monospace,monospace;max-height:38vh;overflow:auto";
     for (const m of msgs) { const li = document.createElement("li"); li.textContent = m; ul.appendChild(li); }
-    const btn = document.createElement("button");
-    btn.textContent = "Закрыть и попробовать играть";
-    btn.style.cssText = "padding:10px 14px;border:1px solid #7c2d3a;border-radius:8px;background:#3a1e24;color:#f3e9e4;font:inherit;cursor:pointer";
-    btn.onclick = () => box.remove();
-    card.append(h, p, ul, btn);
+    card.append(h, p, ul);
     box.appendChild(card);
     document.body.appendChild(box);
   } catch (e) {} // нет DOM — остаётся запись в консоли и журнале ERR

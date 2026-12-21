@@ -48,4 +48,17 @@ module.exports = function run(H) {
   ok(src("css/effects.css").includes("touch-action:none"), "effects.css: touch-action:none (drag-зоны хазардов)");
   const fxNight = src("css/effects.css"), nfxRule = fxNight.slice(fxNight.indexOf(".nightfx{"), fxNight.indexOf("body.night .nightfx"));
   ok(nfxRule.includes("mask-image") && nfxRule.includes("-webkit-mask-image"), "effects.css: mask-image и -webkit-mask-image в правиле .nightfx");
+
+  // ═══ 0.0.42: усиление инициализации ═══
+  const mainSrc = src("js/main.js"), selfSrc = src("js/core/selfcheck.js");
+  const loopIdx = mainSrc.indexOf('if (INIT_ERRORS.length === 0) safeStep("игровой цикл", "startGameLoop()")');
+  ok(/^window\.__CEKH_INIT_OK = INIT_ERRORS\.length === 0;/m.test(mainSrc) && !/^window\.__CEKH_INIT_OK = true/m.test(mainSrc) &&
+     loopIdx > mainSrc.indexOf('safeStep("первый рендер", "render()")'),
+     "0.0.42: __CEKH_INIT_OK зависит от пустого INIT_ERRORS, startGameLoop — после первого рендера и только при пустом INIT_ERRORS");
+  ok(selfSrc.includes("window.__CEKH_INIT_OK !== true") && selfSrc.includes("initErrorScreen") &&
+     selfSrc.includes("Ошибка инициализации — обновите страницу; если не помогает, очистите сохранение.") &&
+     !selfSrc.includes("Закрыть и попробовать играть"),
+     "0.0.42: selfcheck ловит __CEKH_INIT_OK !== true и показывает блокирующий экран ошибки без кнопки закрытия");
+  ok(src("js/systems/petrovich.js").includes('setTimeout(() => { if (!INIT_ERRORS.length) safeStep("приветствие", "firstRun()"); }, 700)'),
+     "0.0.42: таймер приветствия firstRun идёт через safeStep и только при пустом INIT_ERRORS");
 };

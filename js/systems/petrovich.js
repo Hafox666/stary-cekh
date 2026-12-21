@@ -11,7 +11,7 @@ function firstRun() { // только для новой игры и только
   if (DEBUG_ON || flagOn("seen_welcome") || S.total >= 50 || S.q || S.over || DLG.active) return;
   startDialog("welcome");
 }
-setTimeout(firstRun, 700);
+setTimeout(() => { if (!INIT_ERRORS.length) safeStep("приветствие", "firstRun()"); }, 700); // при сбое init диалог не открываем поверх экрана ошибки (0.0.42)
 const DLG = {active: false, typing: false, then: null};
 if (!S.flags || typeof S.flags !== "object") S.flags = {};
 const dlgEl = document.getElementById("dlg"), dlgBox = document.getElementById("dlgbox"), dlgWho = document.getElementById("dlgwho"), dlgText = document.getElementById("dlgtext"), dlgCh = document.getElementById("dlgch"), dlgNext = document.getElementById("dlgnext"), dlgFace = document.getElementById("dlgface");

@@ -182,3 +182,36 @@ test("смена: завершение смены сохраняет мету, 0
     await ctx.close();
   }
 });
+
+test("инициализация: отсутствующий скрипт — экран ошибки, __CEKH_INIT_OK === false, 0 pageerror", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  const pageErrors = [], consoleErrors = [];
+  page.on("pageerror", e => pageErrors.push("pageerror: " + e.message));
+  page.on("console", m => { if (m.type() === "error" && !m.text().includes("favicon")) consoleErrors.push(m.text()); });
+  try {
+    await page.route("**/js/systems/upgrades.js", route => route.abort());
+    await page.goto(GAME);
+    await page.locator("#initErrorScreen").waitFor({ state: "visible", timeout: 10000 });
+    await page.waitForTimeout(3000); // перекрываем таймер приветствия (700 мс) и тики
+
+    expect(await page.evaluate(() => window.__CEKH_INIT_OK)).toBe(false);
+    expect(await page.evaluate(() => INIT_ERRORS.length > 0)).toBe(true);
+    await expect(page.locator("#initErrorScreen")).toContainText("Ошибка инициализации — обновите страницу");
+    expect(await page.locator("#initErrorScreen button").count()).toBe(0); // закрыть оверлей нельзя
+
+    const blocksGear = await page.evaluate(() => {
+      const r = document.getElementById("gem").getBoundingClientRect();
+      const elAt = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return !!(elAt && elAt.closest("#initErrorScreen"));
+    });
+    expect(blocksGear).toBe(true);
+
+    expect(pageErrors).toEqual([]); // ни одного необработанного исключения
+    const unexpectedConsole = consoleErrors.filter(t => !t.includes("Failed to load resource") && !t.includes("[Старый цех] загрузка неполная"));
+    expect(unexpectedConsole).toEqual([]);
+    console.log("\nSMOKE шаги (отсутствующий скрипт):\n  - js/systems/upgrades.js отрезан через page.route\n  - #initErrorScreen видим и блокирует клик по шестерне, кнопки закрытия нет\n  - __CEKH_INIT_OK === false, INIT_ERRORS непуст\n  - 3 с ожидания: 0 pageerror, посторонних console.error нет");
+  } finally {
+    await ctx.close();
+  }
+});
